@@ -536,6 +536,80 @@ const management = [
     },
 ];
 
+export interface KnowledgeItem {
+    id?: string;
+    name: string;
+    title: string;
+    icon: string;
+    link?: string;
+}
+
+export interface KnowledgeCategory {
+    id: string;
+    label: string;
+    shortLabel: string;
+    icon: string;
+    description: string;
+    items: KnowledgeItem[];
+}
+
+export const knowledgeCategories: KnowledgeCategory[] = [
+    {
+        id: "ai",
+        label: "AI & Agentic Systems",
+        shortLabel: "AI & Agents",
+        icon: "mdi:robot-outline",
+        description:
+            "LLM integration, agentic coding workflows, MCP tooling, and durable orchestration.",
+        items: ai,
+    },
+    {
+        id: "javascript",
+        label: "Frontend & JavaScript",
+        shortLabel: "Frontend & JS",
+        icon: "mdi:code-braces",
+        description:
+            "Modern reactive UI frameworks, TypeScript architecture, data visualization, and testing.",
+        items: javascript,
+    },
+    {
+        id: "design",
+        label: "Design Systems & 3D",
+        shortLabel: "Design & UI",
+        icon: "mdi:palette-outline",
+        description:
+            "Component libraries, design-to-code pipelines, interactive prototyping, and WebGL.",
+        items: design,
+    },
+    {
+        id: "database",
+        label: "Data, APIs & CMS",
+        shortLabel: "Data & APIs",
+        icon: "mdi:database-outline",
+        description:
+            "Relational & NoSQL databases, type-safe APIs, ORMs, real-time sync, and headless CMS.",
+        items: database,
+    },
+    {
+        id: "management",
+        label: "Cloud & Product Delivery",
+        shortLabel: "Cloud & Ops",
+        icon: "mdi:cloud-outline",
+        description:
+            "Cloud hosting, CI/CD automation, repository workflows, and agile product management.",
+        items: management,
+    },
+    {
+        id: "software",
+        label: "Developer Environment",
+        shortLabel: "Dev Workflow",
+        icon: "mdi:console",
+        description:
+            "Daily engineering environment, containerization, API debugging, and cross-browser testing.",
+        items: software,
+    },
+];
+
 export const items = [
     ...javascript,
     ...design,
