@@ -14,9 +14,9 @@
   }
 
   let {
-    title = "Marcello Annicchiarico | Full Stack Developer & AI Specialist | Barcelona",
-    description = "Full Stack Developer based in Barcelona with 10+ years of experience building high-performance web applications. Expert in AI tools, LLMs, and modern frontend frameworks. Available for on-site and remote work.",
-    keywords = "Full Stack Developer, AI Developer, LLM, Artificial Intelligence, Barcelona, Remote Work, Svelte, Angular, Vue, React, TypeScript, Firebase, Node.js, Frontend Engineer, Backend Developer, AI Tools",
+    title = "Marcello Annicchiarico | Product Engineer | Agentic Systems & Frontend Architecture",
+    description = "Product Engineer based in Barcelona specializing in agentic systems and frontend architecture with 10+ years of experience building high-performance web applications. Available for on-site and remote work.",
+    keywords = "Product Engineer, Agentic Systems, Frontend Architecture, AI Developer, LLM, Artificial Intelligence, Barcelona, Remote Work, Svelte, Angular, Vue, React, TypeScript, Firebase, Node.js",
     image = "https://marcellokabora.com/selfie/selfie-styled.png",
     imageWidth = 1200,
     imageHeight = 630,

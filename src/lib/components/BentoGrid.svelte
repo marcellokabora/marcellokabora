@@ -7,13 +7,15 @@
 
   // Get a selection of featured technologies
   const featuredTech = [
+    "copilot",
+    "claude",
+    "gemini",
     "svelte",
     "react",
     "angular",
     "vue",
     "nodejs",
     "figma",
-    "copilot",
     "langchain",
     "temporal",
     "firebase",
