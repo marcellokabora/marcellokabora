@@ -158,7 +158,10 @@
                 : 'opacity-0 group-hover:opacity-60'}"
             ></span>
             <div
-              class="relative w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-[#0a0a0a] p-2 flex items-center justify-center overflow-hidden border transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] {isActive
+              class="relative w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-[#0a0a0a] {job.company ===
+                'Pasiona' || job.company === 'Smava'
+                ? 'p-1.5'
+                : 'p-2'} flex items-center justify-center overflow-hidden border transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] {isActive
                 ? 'border-primary-400 ring-4 ring-primary-500/20 shadow-[0_0_26px_rgba(129,140,248,0.5)] scale-110'
                 : isReached
                   ? 'border-secondary-500/50 shadow-xl group-hover:border-primary-400/70 group-hover:scale-105'
@@ -168,7 +171,10 @@
                 <img
                   src={job.icon}
                   alt="{job.company} logo"
-                  class="w-full h-full object-contain"
+                  class="w-full h-full object-contain {job.company ===
+                    'Pasiona' || job.company === 'Smava'
+                    ? 'rounded-[10px]'
+                    : ''}"
                 />
               {:else}
                 <Icon icon="mdi:domain" class="w-7 h-7 text-zinc-500" />
