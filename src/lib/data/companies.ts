@@ -12,7 +12,8 @@ interface Company {
 
 export const companies: Company[] = [
     {
-        logo: "/company/pasiona.jpg",
+        logo: "/company/pasiona-icon.svg",
+        icon: "/company/pasiona-icon.svg",
         name: "Pasiona",
         slogan: "Design Systems & AI",
         title: "AI Developer",
@@ -54,6 +55,7 @@ export const companies: Company[] = [
     // },
     {
         logo: "/logo/fasttrack.png",
+        icon: "/company/fasttrack-icon.svg",
         name: "Fast Track",
         slogan: "Flight Tickets",
         title: "Frontend Developer",
@@ -68,7 +70,7 @@ export const companies: Company[] = [
     },
     {
         logo: "/company/evaglobal.png",
-        icon: "/company/evaglobal_icon.png",
+        icon: "/company/evaglobal-icon.svg",
         name: "Eva Global",
         slogan: "eMobility",
         title: "Frontend Developer",
@@ -97,7 +99,7 @@ export const companies: Company[] = [
     // },
     {
         logo: "/logo/buildingminds.png",
-        icon: "/logo/buildingminds_icon.png",
+        icon: "/company/buildingminds-icon.svg",
         name: "Buildingminds",
         slogan: "Equipment Tool",
         title: "Frontend Developer",
@@ -112,7 +114,7 @@ export const companies: Company[] = [
     },
     {
         logo: "/company/yukka.png",
-        icon: "/company/yukka_icon.png",
+        icon: "/company/yukkalab-icon.svg",
         name: "Yukkalab",
         slogan: "News analytics",
         title: "Frontend Architect",
@@ -127,7 +129,7 @@ export const companies: Company[] = [
     },
     {
         logo: "/logo/smava.png",
-        icon: "/company/smava-icon.png",
+        icon: "/company/smava-icon.svg",
         name: "Smava",
         slogan: "Credit Online",
         title: "Frontend Developer",
@@ -142,6 +144,7 @@ export const companies: Company[] = [
     },
     {
         logo: "/logo/tanglang.png",
+        icon: "/company/tanglang-icon.svg",
         name: "Tang Lang",
         slogan: "Bus Travel",
         title: "Part Time - Fullstack Developer",
@@ -163,6 +166,7 @@ export const companies: Company[] = [
     // },
     {
         logo: "/logo/petdog.png",
+        icon: "/company/petdog-icon.svg",
         name: "Annunci Animali",
         slogan: "Find your Pet",
         title: "Part Time - Frontend Developer",
@@ -171,6 +175,7 @@ export const companies: Company[] = [
     },
     {
         logo: "/logo/airesis.png",
+        icon: "/company/airesis-icon.svg",
         name: "Airesis",
         slogan: "Edemocracy",
         title: "Part Time - UI Designer",

@@ -1,262 +1,204 @@
-<script>
-  export let company;
+<script lang="ts">
+  let { company }: { company: { name: string } } = $props();
+
+  const linkClass =
+    "text-secondary-400 hover:text-primary-300 font-medium underline decoration-secondary-400/40 hover:decoration-primary-300 underline-offset-4 transition-colors duration-200";
 </script>
 
 {#if company.name === "Pasiona"}
-  <p class="text-zinc-300 leading-relaxed">
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
     Starting 23 November 2026, my focus at Pasiona is making Design Systems
     accessible to AI coding assistants. The role includes building MCP servers,
     creating reusable AI instructions, packaging developer tools, and helping
     teams improve their workflows through documentation and feedback.
   </p>
 {:else if company.name === "Eva Global"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        As Senior Frontend Developer at <a
-          href="//evaglobal.com"
-          target="_blank">Eva Global</a
-        >, I owned the Angular Material UI library architecture for an eMobility
-        platform managing electric vehicle charger infrastructure across
-        multiple product teams. I built and maintained the shared UI component
-        library with Storybook, driving UX improvements including the
-        <a href="/project/heatmap/">Heatmap</a>
-        and
-        <a href="/project/monitoring/">Monitoring</a> features — establishing reusable
-        patterns adopted across teams and accelerating feature delivery.
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    As Senior Frontend Developer at
+    <a
+      href="https://evaglobal.com"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>Eva Global</a
+    >, I owned the Angular Material UI library architecture for an eMobility
+    platform managing electric vehicle charger infrastructure across multiple
+    product teams. I built and maintained the shared UI component library with
+    Storybook, driving UX improvements including the
+    <a href="/project/heatmap/" class={linkClass}>Heatmap</a>
+    and
+    <a href="/project/monitoring/" class={linkClass}>Monitoring</a> features — establishing
+    reusable patterns adopted across teams and accelerating feature delivery.
+  </p>
 {:else if company.name === "Fast Track"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        As Frontend AI Leader at Fast Track, I led a team of 3 in unifying a
-        fragmented Vue, Nuxt, and Svelte codebase into a <strong
-          >Turborepo</strong
-        >
-        monorepo, while defining AI agent protocols for team-wide GitHub Copilot
-        adoption and establishing the Design System documentation. I architected
-        the Figma-to-code pipeline for the
-        <a href="/project/ticket-monorepo/">Ticket App</a>, implemented MCP
-        protocols for frontend-backend connectivity, and set the AI integration
-        guidelines the team continues to use.
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    As Frontend AI Leader at Fast Track, I led a team of 3 in unifying a
+    fragmented Vue, Nuxt, and Svelte codebase into a
+    <strong class="font-semibold text-white">Turborepo</strong>
+    monorepo, while defining AI agent protocols for team-wide GitHub Copilot adoption
+    and establishing the Design System documentation. I architected the Figma-to-code
+    pipeline for the
+    <a href="/project/ticket-monorepo/" class={linkClass}>Ticket App</a>,
+    implemented MCP protocols for frontend-backend connectivity, and set the AI
+    integration guidelines the team continues to use.
+  </p>
 {:else if company.name.toLowerCase() === "fit-m8"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        <a href="//plyrpro.com" target="_blank">FIT-M8</a> eliminates the
-        friction of discovering local workout buddies, personal trainers, and
-        sports-minded matches through a hyper-filtered, location-based social.
-        app. Explore the
-        <a href="https://plyrpro.com/pitch" target="_blank">pitch</a>
-        or follow the latest updates on the
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    <a
+      href="https://plyrpro.com"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>FIT-M8</a
+    >
+    eliminates the friction of discovering local workout buddies, personal trainers,
+    and sports-minded matches through a hyper-filtered, location-based social app.
+    Explore the
+    <a
+      href="https://plyrpro.com/pitch"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>pitch</a
+    >.
+  </p>
 {:else if company.name === "7echno"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        <a href="//7echno.com" target="_blank">7echno</a> is an AI-powered
-        streaming platform that acts as a dynamic ecosystem for artists, venues,
-        and labels in the techno music scene. It uses AI for intelligent
-        matching, personalized recommendations, and data-driven insights,
-        fostering connection, collaboration, and growth within the community.
-        Explore the <a href="https://7echno.com/pitch" target="_blank">pitch</a>
-        or follow the latest updates on the
-        <a href="https://7echno.com/changelog" target="_blank">changelog</a>.
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    <a
+      href="https://7echno.com"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>7echno</a
+    >
+    is an AI-powered streaming platform that acts as a dynamic ecosystem for artists,
+    venues, and labels in the techno music scene. It uses AI for intelligent matching,
+    personalized recommendations, and data-driven insights, fostering connection,
+    collaboration, and growth within the community. Explore the
+    <a
+      href="https://7echno.com/pitch"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>pitch</a
+    >
+    or follow the latest updates on the
+    <a
+      href="https://7echno.com/changelog"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>changelog</a
+    >.
+  </p>
 {:else if company.name === "Linus"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        <a href="//linus-finance.com" target="_blank">LINUS Finance</a>
-        is one of the leaders in Real Estate in Germany and wants to combine technology
-        and expertise to give the co-investors access to high-quality investments
-        whilst providing a best-in-class investing experience through our digital
-        platform. I started work with the core of the team rebuilding the new UI
-        and my next task was to build the template of the main
-        <a href="/project/linus-product">Product</a>
-        using Builder.io and React.js. and after I had rebuilt several landing pages
-        for the
-        <a href="/project/linus-marketing">Marketing</a>
-        team.
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    <a
+      href="https://linus-finance.com"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>LINUS Finance</a
+    >
+    is one of the leaders in Real Estate in Germany, combining technology and expertise
+    to give co-investors access to high-quality investments through a digital platform.
+    I worked with the core team rebuilding the new UI, built the main
+    <a href="/project/linus-product" class={linkClass}>Product</a>
+    templates using Builder.io and React.js, and delivered high-converting landing
+    pages for the
+    <a href="/project/linus-marketing" class={linkClass}>Marketing</a>
+    team.
+  </p>
 {:else if company.name === "Buildingminds"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        At <a href="//buildingminds.com" target="_blank">BuildingMinds</a>, I
-        drove frontend standardization across an enterprise Angular platform
-        built on Microsoft Azure. Leading a team of 3, I migrated legacy UI into
-        a shared
-        <a href="/project/uicomponents">UI Library</a> and built the
-        <a href="/project/appmanager">App Management</a> module. I mentored 2 developers
-        on Angular architecture, Redux state management, and Jest testing — unifying
-        frontend patterns across multiple teams and reducing code duplication.
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    At
+    <a
+      href="https://buildingminds.com"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>BuildingMinds</a
+    >, I drove frontend standardization across an enterprise Angular platform
+    built on Microsoft Azure. Leading a team of 3, I migrated legacy UI into a
+    shared
+    <a href="/project/uicomponents" class={linkClass}>UI Library</a> and built
+    the
+    <a href="/project/appmanager" class={linkClass}>App Management</a> module. I mentored
+    2 developers on Angular architecture, Redux state management, and Jest testing
+    — unifying frontend patterns across multiple teams and reducing code duplication.
+  </p>
 {:else if company.name === "Yukkalab"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        As frontend owner at <a href="//yukkalab.com" target="_blank"
-          >YUKKALab</a
-        >, I led the migration to Angular with Material Design and owned the
-        data visualization architecture for a news analytics platform surfacing
-        market sentiment ahead of stock movements. I designed and built advanced
-        interactive visualizations using <strong>D3.js</strong>
-        and
-        <strong>Highcharts</strong> — including the
-        <a href="/project/chartmap">Chartmap</a>,
-        <a href="/project/network">Network</a>, and
-        <a href="/project/signals">Signals</a> modules — translating complex algorithmic
-        data into actionable financial insights.
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    As frontend owner at
+    <a
+      href="https://yukkalab.com"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>YUKKALab</a
+    >, I led the migration to Angular with Material Design and owned the data
+    visualization architecture for a news analytics platform surfacing market
+    sentiment ahead of stock movements. I designed and built advanced
+    interactive visualizations using
+    <strong class="font-semibold text-white">D3.js</strong>
+    and
+    <strong class="font-semibold text-white">Highcharts</strong> — including the
+    <a href="/project/chartmap" class={linkClass}>Chartmap</a>,
+    <a href="/project/network" class={linkClass}>Network</a>, and
+    <a href="/project/signals" class={linkClass}>Signals</a> modules — translating
+    complex algorithmic data into actionable financial insights.
+  </p>
 {:else if company.name === "Smava"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        <a href="https://www.smava.de/" target="_blank">Smava</a>
-        provides the best solution in Germany to find the right credit online with
-        more than 50 bank accounts. My position as Frontend Developer was fundamental
-        for the creation of the new
-        <a href="/project/smava">Homepage</a>. My team was responsible for the
-        conversion from the design to web application, my focus was mostly on
-        HTML, CSS, and JS. I worked on all the animation, events in jquery and
-        for the mail campaign building different templates for the marketing
-        area.
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    <a
+      href="https://www.smava.de/"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>Smava</a
+    >
+    provides one of Germany's leading online credit comparison platforms across more
+    than 50 partner banks. As Frontend Developer, I helped build the new
+    <a href="/project/smava" class={linkClass}>Homepage</a>, converting designs
+    into a responsive production web application with HTML, CSS, JavaScript,
+    interactive animations, and responsive marketing email campaign templates.
+  </p>
 {:else if company.name === "Tang Lang"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        <a href="http://www.tanglangviaggi.it/" target="_blank"
-          >Tang Lang Viaggi</a
-        >
-        provide the best travel in bus in all Europes events, like Oktoberfest or
-        IAA and others 50 events in all Europe. My job as Full Stack Developer was
-        building 6 website for different event in Europe with all similar design
-        but with different colors and images. The form for sell the travel provide
-        several statment like the age or number of customers, the date and the time
-        of the travel, the position of the pickup and the payment offcourse. Here
-        the list of all the website i builded for this company :
-        <a href="/project/oktoberfest">Oktoberfest</a>,
-        <a href="/project/iaa">IAA</a>,
-        <a href="/project/christmas">Markets</a>. I worked in Italy for the
-        first 8 Months and the after 4 Months in remote from Berlin after i
-        decided to find a Full Time employment job.
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    <a
+      href="http://www.tanglangviaggi.it/"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>Tang Lang Viaggi</a
+    >
+    organizes bus travel to major European festivals and events across 50+ destinations.
+    As Full Stack Developer, I built 6 tailored event websites featuring multi-step
+    traveler, pickup, and payment booking flows — including
+    <a href="/project/oktoberfest" class={linkClass}>Oktoberfest</a>,
+    <a href="/project/iaa" class={linkClass}>IAA</a>, and
+    <a href="/project/christmas" class={linkClass}>Christmas Markets</a> — working
+    both on-site in Italy and remotely from Berlin.
+  </p>
 {:else if company.name === "Maggiolino"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        <a href="http://libreriamaggiolino.com/" target="_blank">Maggiolino</a> is
-        a ecommerce website where anyone can find and buy specific books online.
-        My position in the company was Full Stack Developer and my job was build
-        the new website from scratch using the latest technology and design available.
-        For the frontend i use Bootstrap and the layout of google images for show
-        the book without disable the scroll list. For the backend i use pure php
-        connected with a MySql database, all the animation are in Jquery and the
-        payment is connected with paypal. I worked with this company for 16 months
-        updating the database and improving the design every month, before the company
-        decide to close the sell online.
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    <a
+      href="http://libreriamaggiolino.com/"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>Maggiolino</a
+    >
+    was an online bookstore built from scratch using Bootstrap, PHP, MySQL, jQuery,
+    and PayPal checkout, featuring an expandable catalog browser inspired by Google
+    Images.
+  </p>
 {:else if company.name === "Annunci Animali"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        <a href="https://www.annuncianimali.it/" target="_blank"
-          >Annunci Animali</a
-        > is the bigger and famous website in Italy for sell or buy your animal,
-        most of all dogs and cats but also others animals. My position inside the
-        company was as Frontend Designer where i designed the homepage and most of
-        the landing page of the website. I worked for this company for more than
-        one year and i also work on the advertising department building the flyer
-        and the business card.
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    <a
+      href="https://www.annuncianimali.it/"
+      target="_blank"
+      rel="noopener noreferrer"
+      class={linkClass}>Annunci Animali</a
+    >
+    is one of Italy's largest pet adoption and marketplace platforms. As Frontend
+    Designer for over a year, I designed the homepage, core landing pages, and brand
+    marketing collateral.
+  </p>
 {:else if company.name === "Airesis"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        <a href="/project/airesis">Airesis</a>
-        is a open source democracy platform where anyone can open a discussion and
-        involve users to vote and discuss about it. My position inside the company
-        was UI/UX Designer and i worked with them for 6 months. Currently my design
-        is already part of the project and i hope the platform will be popular and
-        help people around the world. I designed the menu interface and the homepage
-        of the discussions testing different layout and colors trying to find the
-        right way to show all the information necessary and focus on the deadline.
-      </p>
-    </div>
-  </div>
-{:else if company.name === "Shipchandler"}
-  <div class="company-description">
-    <div class="description-content">
-      <p>
-        Thomas Shipchandler, consectetur adipiscing elit, sed do eiusmod tempor
-        incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam,
-        quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo
-        consequat. Duis aute irure dolor in reprehenderit in voluptate velit
-        esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat
-        cupidatat non proident, sunt in culpa qui officia deserunt mollit anim
-        id est laborum.
-      </p>
-    </div>
-  </div>
+  <p class="text-zinc-300 text-sm md:text-base leading-relaxed">
+    <a href="/project/airesis" class={linkClass}>Airesis</a>
+    is an open-source e-democracy platform enabling communities to deliberate, propose
+    initiatives, and vote transparently. As UI/UX Designer, I designed the navigation
+    system and discussion dashboard layouts to surface key civic information and deadlines
+    clearly.
+  </p>
 {/if}
-
-<style>
-  .company-description {
-    color: #374151;
-    line-height: 1.625;
-  }
-
-  .description-content {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .description-content p {
-    font-size: 1rem;
-    line-height: 1.75;
-    color: #4b5563;
-    margin: 0;
-  }
-
-  .description-content a {
-    color: #2563eb;
-    font-weight: 500;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 2px;
-    transition:
-      color 0.2s ease-in-out,
-      text-decoration-thickness 0.2s ease-in-out;
-  }
-
-  .description-content a:hover {
-    color: #1d4ed8;
-    text-decoration-thickness: 2px;
-  }
-</style>
