@@ -386,7 +386,6 @@
       "High-velocity issue tracker built for keyboard-driven product engineering teams.",
   };
 
-  let spineContainerEl: HTMLElement | undefined = $state();
   const sectionEls: Record<string, HTMLElement | null> = {};
   let sectionOffsets = $state<Record<string, number>>({
     overview: 0,
@@ -412,9 +411,8 @@
     references: false,
   });
 
-  // Smooth springs for page progress, timeline laser spine, and pointer parallax
+  // Smooth springs for page progress and pointer parallax
   const pageProgress = new Spring(0, { stiffness: 0.1, damping: 0.65 });
-  const spineProgress = new Spring(0, { stiffness: 0.1, damping: 0.65 });
   const pointerX = new Spring(0, { stiffness: 0.06, damping: 0.5 });
   const pointerY = new Spring(0, { stiffness: 0.06, damping: 0.5 });
 
@@ -474,14 +472,6 @@
       1,
     );
     pageProgress.target = Math.min(1, Math.max(0, window.scrollY / docHeight));
-
-    // Spine progress across the connected content sections
-    if (spineContainerEl) {
-      const spineRect = spineContainerEl.getBoundingClientRect();
-      const focal = window.innerHeight * 0.52;
-      const rawSpine = (focal - spineRect.top) / Math.max(spineRect.height, 1);
-      spineProgress.target = Math.min(1, Math.max(0, rawSpine));
-    }
 
     // Active chapter detection + per-section normalized viewport offset (-1..1) for parallax
     const focalY = window.innerHeight * 0.38;
@@ -797,24 +787,9 @@
   </header>
 
   <!-- =================================================================== -->
-  <!-- CONNECTED SECTIONS WITH SCROLL-DRIVEN VERTICAL SPINE                -->
+  <!-- CONNECTED SECTIONS                                                  -->
   <!-- =================================================================== -->
-  <div bind:this={spineContainerEl} class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-28">
-    <!-- Subtle Continuous Architectural Spine Connecting All Sections on Desktop -->
-    <div
-      class="hidden xl:block pointer-events-none absolute -left-6 top-6 bottom-28 w-px bg-gradient-to-b from-transparent via-zinc-800 to-transparent"
-    >
-      <div
-        style:height="{spineProgress.current * 100}%"
-        class="relative w-full bg-gradient-to-b from-primary-500 via-secondary-400 to-primary-400 shadow-[0_0_14px_rgba(99,102,241,0.85)]"
-      >
-        {#if spineProgress.current > 0.02 && spineProgress.current < 0.98}
-          <span
-            class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-secondary-300 shadow-[0_0_12px_rgba(96,165,250,1)]"
-          ></span>
-        {/if}
-      </div>
-    </div>
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-28">
 
     <!-- Vertical Bridge Connector from Hero -->
     <div class="flex flex-col items-center py-6">

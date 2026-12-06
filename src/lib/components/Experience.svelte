@@ -29,13 +29,28 @@
   const itemRefs: (HTMLElement | null)[] = [];
   let scrollProgress = $state(0);
   let activeIndex = $state(0);
+  let spineTop = $state(160);
+  let spineBottom = $state(160);
 
   function updateTimelineProgress() {
     if (!timelineRef || typeof window === "undefined") return;
 
     const rect = timelineRef.getBoundingClientRect();
+    const firstEl = itemRefs[0];
+    const lastEl = itemRefs[experience.length - 1];
+
+    if (firstEl) {
+      const firstRect = firstEl.getBoundingClientRect();
+      spineTop = firstRect.top + firstRect.height / 2 - rect.top;
+    }
+    if (lastEl) {
+      const lastRect = lastEl.getBoundingClientRect();
+      spineBottom = rect.bottom - (lastRect.top + lastRect.height / 2);
+    }
+
     const focalPoint = window.innerHeight * 0.52;
-    const rawProgress = (focalPoint - rect.top) / Math.max(rect.height, 1);
+    const trackHeight = Math.max(rect.height - spineTop - spineBottom, 1);
+    const rawProgress = (focalPoint - (rect.top + spineTop)) / trackHeight;
     scrollProgress = Math.min(1, Math.max(0, rawProgress));
 
     let closestIdx = 0;
@@ -45,7 +60,7 @@
       const el = itemRefs[i];
       if (!el) continue;
       const itemRect = el.getBoundingClientRect();
-      const nodeAnchor = itemRect.top + 44;
+      const nodeAnchor = itemRect.top + itemRect.height / 2;
       const distance = Math.abs(nodeAnchor - focalPoint);
       if (distance < minDistance) {
         minDistance = distance;
@@ -103,7 +118,9 @@
 
       <!-- Scroll-Driven Glow Progress Track -->
       <div
-        class="absolute left-6 md:left-1/2 top-4 bottom-8 w-0.5 md:-translate-x-1/2 pointer-events-none"
+        style:top="{spineTop}px"
+        style:bottom="{spineBottom}px"
+        class="absolute left-6 md:left-1/2 w-0.5 md:-translate-x-1/2 pointer-events-none"
       >
         <div
           style:height="{scrollProgress * 100}%"
@@ -128,7 +145,7 @@
         >
           <!-- Desktop Horizontal Connector Beam + Terminal Dot -->
           <div
-            class="hidden md:flex items-center absolute top-11 w-10 pointer-events-none {isLeft
+            class="hidden md:flex items-center absolute top-1/2 -translate-y-1/2 w-10 pointer-events-none {isLeft
               ? 'right-1/2 mr-7 flex-row-reverse'
               : 'left-1/2 ml-7 flex-row'}"
           >
@@ -150,7 +167,7 @@
 
           <!-- Timeline Company Node -->
           <div
-            class="absolute left-6 md:left-1/2 top-4 -translate-x-1/2 z-20 flex items-center justify-center"
+            class="absolute left-6 md:left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center"
           >
             <span
               class="absolute -inset-2 rounded-2xl bg-gradient-to-br from-primary-500/30 to-secondary-500/30 blur-md transition-opacity duration-500 {isActive
