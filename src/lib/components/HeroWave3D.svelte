@@ -16,50 +16,484 @@
     amp: number;
   }
 
-  interface FloatingParticle {
-    x: number;
-    y: number;
-    z: number;
-    vx: number;
-    vz: number;
-    phase: number;
-    size: number;
-    hueMix: number;
+  const MAX_RIPPLES = 6;
+
+  const SHARED_GLSL = `
+    uniform vec2 uResolution;
+    uniform float uTime;
+    uniform vec2 uPointerNorm;
+    uniform float uPointerPresence;
+    uniform vec2 uHorizonScreen;
+
+    float ignDither(vec2 fragCoord) {
+      vec3 magic = vec3(0.06711056, 0.00583715, 52.9829189);
+      return fract(magic.z * fract(dot(fragCoord, magic.xy))) - 0.5;
+    }
+
+    vec3 computeAtmosphere(vec2 uv) {
+      // Base rich dark neutral (#0a0a0a)
+      vec3 col = vec3(0.0392, 0.0392, 0.041);
+
+      vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
+
+      // Ambient top-left indigo/violet glow
+      vec2 p1 = (uv - vec2(0.16 - uPointerNorm.x * 0.03, 0.82 + uPointerNorm.y * 0.03)) * aspect;
+      float g1 = exp(-dot(p1, p1) * 2.6);
+      col += vec3(0.22, 0.16, 0.58) * g1 * 0.09;
+
+      // Ambient bottom-right cyan/blue glow
+      vec2 p2 = (uv - vec2(0.86 + uPointerNorm.x * 0.035, 0.20 - uPointerNorm.y * 0.03)) * aspect;
+      float g2 = exp(-dot(p2, p2) * 2.4);
+      col += vec3(0.06, 0.28, 0.62) * g2 * 0.08;
+
+      // Soft horizon aurora mist behind the distant 3D wave crests
+      vec2 hDelta = (uv - uHorizonScreen) * vec2(aspect.x * 0.68, 2.2);
+      float hGlow = exp(-dot(hDelta, hDelta) * 3.6);
+      float breath = 0.9 + 0.1 * sin(uTime * 0.55);
+      col += mix(vec3(0.24, 0.16, 0.65), vec3(0.08, 0.42, 0.72), clamp(uv.x * 0.85 + 0.1, 0.0, 1.0)) * hGlow * 0.11 * breath;
+
+      return col;
+    }
+  `;
+
+  const WAVE_FIELD_GLSL = `
+    uniform vec2 uHitPos;
+    uniform vec4 uRipples[${MAX_RIPPLES}];
+
+    // Smooth organic 2D gradient noise for non-repetitive liquid motion
+    vec2 hash22(vec2 p) {
+      p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+      return -1.0 + 2.0 * fract(sin(p) * 43758.5453123);
+    }
+
+    float gnoise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+      return mix(
+        mix(dot(hash22(i + vec2(0.0, 0.0)), f - vec2(0.0, 0.0)),
+            dot(hash22(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0)), u.x),
+        mix(dot(hash22(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0)),
+            dot(hash22(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0)), u.x),
+        u.y
+      );
+    }
+
+    vec2 evalWave(vec2 pos, float t) {
+      // Organic domain warp so silk folds curve gracefully in 3D S-bends
+      vec2 warp = vec2(
+        sin(pos.y * 0.18 + t * 0.36) + cos(pos.x * 0.13 - t * 0.28),
+        cos(pos.x * 0.16 + t * 0.32) - sin(pos.y * 0.15 + t * 0.25)
+      ) * 1.05;
+      vec2 q = pos + warp;
+
+      // Sculpted asymmetric Gerstner-inspired silk swells (broad dark valleys + sleek 3D crests)
+      float p1 = dot(q, vec2(0.76, 0.65)) * 0.24 + t * 0.68;
+      float w1 = sin(p1 + 0.38 * sin(p1)) * 1.05;
+
+      float p2 = dot(q, vec2(-0.66, 0.75)) * 0.29 - t * 0.54;
+      float w2 = sin(p2 + 0.34 * sin(p2)) * 0.82;
+
+      float p3 = dot(q, vec2(0.28, 0.96)) * 0.42 - t * 0.82;
+      float w3 = sin(p3 + 0.28 * sin(p3)) * 0.46;
+
+      float p4 = dot(q, vec2(-0.91, 0.41)) * 0.36 + t * 0.62;
+      float w4 = sin(p4) * 0.30;
+
+      // Smooth organic liquid flow octaves
+      float flow = gnoise(q * 0.14 + vec2(t * 0.15, -t * 0.12)) * 0.82
+                 + gnoise(q * 0.30 - vec2(t * 0.20, t * 0.16)) * 0.34;
+
+      // Taper only at the far horizon so foreground waves flow cleanly off bottom of screen
+      float zFade = smoothstep(-6.2, -3.2, pos.y) * (1.0 - smoothstep(18.5, 29.5, pos.y));
+      float h = (w1 + w2 + w3 + w4 + flow) * zFade - 0.35;
+
+      // Interactive 3D cursor magnetic swell + smooth liquid wake
+      float cInf = 0.0;
+      if (uPointerPresence > 0.002) {
+        vec2 dc = pos - uHitPos;
+        float d2 = dot(dc, dc);
+        float dome = exp(-d2 / 16.0) * uPointerPresence;
+        float dist = sqrt(d2 + 0.35);
+        float wake = exp(-d2 / 36.0) * cos(dist * 1.35 - t * 3.2) * 0.30 * uPointerPresence;
+        h += dome * 1.55 + wake;
+        cInf = clamp(dome * 1.3, 0.0, 1.0);
+      }
+
+      // Click & glide dispersive liquid ripples
+      for (int i = 0; i < ${MAX_RIPPLES}; i++) {
+        vec4 rp = uRipples[i];
+        if (rp.w > 0.001) {
+          vec2 dr = pos - rp.xy;
+          float distR = sqrt(dot(dr, dr) + 0.15);
+          float radius = rp.z * 7.8;
+          float diff = distR - radius;
+          float life = max(0.0, 1.0 - rp.z / 2.8);
+          float env = exp(-(diff * diff) / 3.8) * life * life * rp.w;
+          h += cos(diff * 1.75) * env;
+          cInf = clamp(cInf + env * 0.7, 0.0, 1.0);
+        }
+      }
+
+      return vec2(h, cInf);
+    }
+  `;
+
+  const BG_VERT = `
+    attribute vec2 aQuadPos;
+    void main() {
+      gl_Position = vec4(aQuadPos, 0.999, 1.0);
+    }
+  `;
+
+  const BG_FRAG = `
+    precision highp float;
+    ${SHARED_GLSL}
+    void main() {
+      vec2 uv = gl_FragCoord.xy / uResolution;
+      vec3 col = computeAtmosphere(uv);
+      col += ignDither(gl_FragCoord.xy) * (1.2 / 255.0);
+      gl_FragColor = vec4(max(col, 0.0), 1.0);
+    }
+  `;
+
+  const WAVE_VERT = `
+    precision highp float;
+    attribute vec2 aGridPos;
+
+    uniform vec3 uCamPos;
+    uniform vec3 uCamAngles; // pitch, yaw, roll
+    uniform vec2 uFocalScale;
+    uniform float uCenterYShift;
+    uniform float uTime;
+    uniform float uPointerPresence;
+
+    ${WAVE_FIELD_GLSL}
+
+    varying vec3 vWorldPos;
+    varying float vCursorInf;
+
+    void main() {
+      vec2 wave = evalWave(aGridPos, uTime);
+      vec3 worldPos = vec3(aGridPos.x, wave.x, aGridPos.y);
+      vWorldPos = worldPos;
+      vCursorInf = wave.y;
+
+      vec3 d = worldPos - uCamPos;
+
+      float cp = cos(uCamAngles.x), sp = sin(uCamAngles.x);
+      float cy = cos(uCamAngles.y), sy = sin(uCamAngles.y);
+      float cr = cos(uCamAngles.z), sr = sin(uCamAngles.z);
+
+      float x1 = d.x * cy - d.z * sy;
+      float z1 = d.x * sy + d.z * cy;
+
+      float y2 = d.y * cp + z1 * sp;
+      float z2 = -d.y * sp + z1 * cp;
+
+      float cx = x1 * cr - y2 * sr;
+      float cyCam = x1 * sr + y2 * cr;
+
+      float zNear = 0.35;
+      float zFar = 52.0;
+      float clipX = cx * uFocalScale.x;
+      float clipY = cyCam * uFocalScale.y + uCenterYShift * z2;
+      float clipZ = (z2 * (zFar + zNear) - 2.0 * zFar * zNear) / (zFar - zNear);
+
+      gl_Position = vec4(clipX, clipY, clipZ, z2);
+    }
+  `;
+
+  const WAVE_FRAG = `
+    precision highp float;
+
+    uniform vec3 uCamPos;
+
+    ${SHARED_GLSL}
+    ${WAVE_FIELD_GLSL}
+
+    varying vec3 vWorldPos;
+    varying float vCursorInf;
+
+    void main() {
+      vec2 uv = gl_FragCoord.xy / uResolution;
+      vec3 skyCol = computeAtmosphere(uv);
+
+      // Compute smooth per-pixel surface normal (zero polygon faceting or grid lines)
+      vec2 xz = vWorldPos.xz;
+      float eps = 0.09;
+      float hL = evalWave(xz - vec2(eps, 0.0), uTime).x;
+      float hR = evalWave(xz + vec2(eps, 0.0), uTime).x;
+      float hD = evalWave(xz - vec2(0.0, eps), uTime).x;
+      float hU = evalWave(xz + vec2(0.0, eps), uTime).x;
+
+      vec3 N = normalize(vec3(hL - hR, 2.0 * eps, hD - hU));
+      vec3 V = normalize(uCamPos - vWorldPos);
+
+      // Softly orient grazing normals toward viewer to prevent harsh dark clipping
+      float rawNdotV = dot(N, V);
+      if (rawNdotV < 0.0) {
+        N = normalize(N - V * (rawNdotV * 0.85));
+      }
+      float ndotv = clamp(dot(N, V), 0.0, 1.0);
+
+      // Studio + Aurora rim lighting directions
+      vec3 L1 = normalize(vec3(-0.52, 0.34, 0.78)); // Low grazing indigo/violet key light
+      vec3 L2 = normalize(vec3(0.62, 0.28, 0.73));  // Low grazing cyan/blue rim light
+      vec3 L3 = normalize(vec3(0.0, 0.90, 0.42));   // Subtle tophorizon fill
+
+      float diff1 = pow(max(dot(N, L1), 0.0), 1.6);
+      float diff2 = pow(max(dot(N, L2), 0.0), 1.6);
+      float diffTop = max(dot(N, L3), 0.0);
+
+      vec3 H1 = normalize(L1 + V);
+      vec3 H2 = normalize(L2 + V);
+
+      // Liquid-obsidian / dark-silk specular & anisotropic-feel sheen
+      float sheen1 = pow(max(dot(N, H1), 0.0), 8.5);
+      float spec1  = pow(max(dot(N, H1), 0.0), 38.0);
+      float sheen2 = pow(max(dot(N, H2), 0.0), 10.0);
+      float spec2  = pow(max(dot(N, H2), 0.0), 46.0);
+
+      // Tight grazing-angle Fresnel rim sculpts sleek 3D folds while valleys remain dark obsidian
+      float fresnel = pow(1.0 - ndotv, 4.1);
+      float softFresnel = pow(1.0 - ndotv, 2.4);
+
+      // Crest & slope cues for 3D depth separation between ridges and troughs
+      float crest = smoothstep(-0.55, 1.45, vWorldPos.y);
+      float valleyAO = smoothstep(-1.85, 0.35, vWorldPos.y);
+      float slope = smoothstep(0.04, 0.52, 1.0 - N.y);
+
+      // High-contrast dark-mode brand palette
+      vec3 deepTrough  = vec3(0.028, 0.029, 0.036); // Rich near-black obsidian valley
+      vec3 darkVelvet  = vec3(0.052, 0.054, 0.115); // Deep midnight indigo body
+      vec3 primaryCol  = vec3(0.42, 0.36, 0.96);    // Indigo (#6366f1)
+      vec3 violetGlow  = vec3(0.66, 0.33, 0.97);    // Violet (#a855f7)
+      vec3 cyanCol     = vec3(0.14, 0.72, 0.96);    // Electric Cyan (#22d3ee / #38bdf8)
+      vec3 pearlPeak   = vec3(0.78, 0.90, 1.00);    // Crisp liquid crest glint
+
+      vec3 surf = mix(deepTrough, darkVelvet, valleyAO * (0.35 + diffTop * 0.45));
+
+      // Sculpted slope & crest subsurface illumination (concentrated on 3D folds, dark in flat valleys)
+      float foldLight = (0.30 + 0.70 * crest) * (0.35 + 0.65 * slope);
+      surf += primaryCol * diff1 * 0.22 * foldLight;
+      surf += cyanCol * diff2 * 0.20 * foldLight;
+
+      // Flowing iridescent Fresnel rim along wave ridges
+      float iridMix = clamp(0.5 + 0.5 * sin(xz.x * 0.15 - xz.y * 0.12 + uTime * 0.35), 0.0, 1.0);
+      vec3 rimPalette = mix(mix(primaryCol, violetGlow, 0.45), cyanCol, iridMix);
+      surf += rimPalette * (fresnel * 0.68 + softFresnel * slope * 0.18) * (0.35 + 0.65 * valleyAO);
+
+      // Glossy liquid-silk specular highlights on wave crests
+      surf += mix(primaryCol, violetGlow, 0.5) * sheen1 * 0.30 * (0.3 + 0.7 * crest);
+      surf += cyanCol * sheen2 * 0.28 * (0.3 + 0.7 * crest);
+      surf += mix(cyanCol, pearlPeak, 0.58) * (spec1 * 0.42 + spec2 * 0.48) * (0.35 + 0.65 * crest);
+
+      // Interactive 3D point light hovering above cursor hit point
+      if (uPointerPresence > 0.005) {
+        vec3 cursorLightPos = vec3(uHitPos.x, vWorldPos.y + 2.6, uHitPos.y);
+        vec3 toLight = cursorLightPos - vWorldPos;
+        float distSq = dot(toLight, toLight);
+        vec3 Lc = toLight * inversesqrt(max(distSq, 0.001));
+        vec3 Hc = normalize(Lc + V);
+        float atten = exp(-distSq / 32.0) * uPointerPresence;
+        float cDiff = max(dot(N, Lc), 0.0);
+        float cSpec = pow(max(dot(N, Hc), 0.0), 24.0);
+        surf += mix(violetGlow, cyanCol, 0.55) * (cDiff * 0.34 + vCursorInf * 0.18) * atten;
+        surf += pearlPeak * cSpec * 0.46 * atten;
+      }
+
+      // Gentle readability cushion right behind center CTA buttons so purple/cyan buttons pop cleanly
+      vec2 ctaDelta = (uv - vec2(0.5, 0.32)) * vec2(1.55, 2.6);
+      float ctaCushion = 1.0 - 0.26 * exp(-dot(ctaDelta, ctaDelta) * 2.2);
+      surf = mix(deepTrough, surf, ctaCushion);
+
+      // Seamless horizon & screen-edge blending (no foreground horizontal cutoff bar)
+      float xMask = 1.0 - smoothstep(17.5, 29.5, abs(xz.x));
+      float bottomScreenMask = smoothstep(0.01, 0.15, uv.y);
+      float zFarMask = 1.0 - smoothstep(14.5, 28.5, xz.y);
+      float surfaceMask = clamp(xMask * bottomScreenMask * zFarMask, 0.0, 1.0);
+
+      vec3 finalCol = mix(skyCol, surf, surfaceMask);
+
+      // Dither output to eliminate 8-bit gradient banding on dark monitors
+      finalCol += ignDither(gl_FragCoord.xy) * (1.2 / 255.0);
+
+      gl_FragColor = vec4(max(finalCol, 0.0), 1.0);
+    }
+  `;
+
+  function compileShader(
+    gl: WebGLRenderingContext,
+    type: number,
+    source: string,
+  ): WebGLShader | null {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.error("HeroWave3D shader error:", gl.getShaderInfoLog(shader));
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+
+  function createProgram(
+    gl: WebGLRenderingContext,
+    vsSource: string,
+    fsSource: string,
+  ): WebGLProgram | null {
+    const vs = compileShader(gl, gl.VERTEX_SHADER, vsSource);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSource);
+    if (!vs || !fs) return null;
+
+    const program = gl.createProgram();
+    if (!program) return null;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.error("HeroWave3D link error:", gl.getProgramInfoLog(program));
+      gl.deleteProgram(program);
+      return null;
+    }
+    return program;
   }
 
   onMount(() => {
     if (!canvas) return;
-    const rawCtx = canvas.getContext("2d", { alpha: true });
-    if (!rawCtx) return;
-    const ctx: CanvasRenderingContext2D = rawCtx;
+
+    const gl = (canvas.getContext("webgl2", {
+      alpha: false,
+      antialias: true,
+      depth: true,
+      powerPreference: "high-performance",
+    }) ||
+      canvas.getContext("webgl", {
+        alpha: false,
+        antialias: true,
+        depth: true,
+        powerPreference: "high-performance",
+      })) as WebGLRenderingContext | null;
+
+    if (!gl) return;
+
+    const bgProg = createProgram(gl, BG_VERT, BG_FRAG);
+    const waveProg = createProgram(gl, WAVE_VERT, WAVE_FRAG);
+    if (!bgProg || !waveProg) return;
 
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    let width = 0;
-    let height = 0;
+    // Fullscreen triangle buffer for atmosphere pass
+    const bgQuadBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bgQuadBuf);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 3, -1, -1, 3]),
+      gl.STATIC_DRAW,
+    );
+
+    const worldMinX = -30.0;
+    const worldMaxX = 30.0;
+    const worldMinZ = -5.8;
+    const worldMaxZ = 29.5;
+
+    let gridCols = 0;
+    let gridRows = 0;
+    let indexCount = 0;
+    const gridVertBuf = gl.createBuffer();
+    const gridIdxBuf = gl.createBuffer();
+
+    function buildMesh(cols: number, rows: number) {
+      if (cols === gridCols && rows === gridRows) return;
+      gridCols = cols;
+      gridRows = rows;
+
+      const verts = new Float32Array(cols * rows * 2);
+      const stepX = (worldMaxX - worldMinX) / (cols - 1);
+      const stepZ = (worldMaxZ - worldMinZ) / (rows - 1);
+
+      let ptr = 0;
+      for (let r = 0; r < rows; r++) {
+        const wz = worldMinZ + r * stepZ;
+        for (let c = 0; c < cols; c++) {
+          verts[ptr++] = worldMinX + c * stepX;
+          verts[ptr++] = wz;
+        }
+      }
+
+      const quadCount = (cols - 1) * (rows - 1);
+      const indices = new Uint16Array(quadCount * 6);
+      let iPtr = 0;
+      for (let r = 0; r < rows - 1; r++) {
+        const row0 = r * cols;
+        const row1 = (r + 1) * cols;
+        for (let c = 0; c < cols - 1; c++) {
+          const i00 = row0 + c;
+          const i10 = row0 + c + 1;
+          const i01 = row1 + c;
+          const i11 = row1 + c + 1;
+
+          indices[iPtr++] = i00;
+          indices[iPtr++] = i01;
+          indices[iPtr++] = i10;
+
+          indices[iPtr++] = i10;
+          indices[iPtr++] = i01;
+          indices[iPtr++] = i11;
+        }
+      }
+      indexCount = indices.length;
+
+      gl!.bindBuffer(gl!.ARRAY_BUFFER, gridVertBuf);
+      gl!.bufferData(gl!.ARRAY_BUFFER, verts, gl!.STATIC_DRAW);
+
+      gl!.bindBuffer(gl!.ELEMENT_ARRAY_BUFFER, gridIdxBuf);
+      gl!.bufferData(gl!.ELEMENT_ARRAY_BUFFER, indices, gl!.STATIC_DRAW);
+    }
+
+    // Cache attribute & uniform locations
+    const bgLoc = {
+      aQuadPos: gl.getAttribLocation(bgProg, "aQuadPos"),
+      uResolution: gl.getUniformLocation(bgProg, "uResolution"),
+      uTime: gl.getUniformLocation(bgProg, "uTime"),
+      uPointerNorm: gl.getUniformLocation(bgProg, "uPointerNorm"),
+      uPointerPresence: gl.getUniformLocation(bgProg, "uPointerPresence"),
+      uHorizonScreen: gl.getUniformLocation(bgProg, "uHorizonScreen"),
+    };
+
+    const waveLoc = {
+      aGridPos: gl.getAttribLocation(waveProg, "aGridPos"),
+      uResolution: gl.getUniformLocation(waveProg, "uResolution"),
+      uTime: gl.getUniformLocation(waveProg, "uTime"),
+      uPointerNorm: gl.getUniformLocation(waveProg, "uPointerNorm"),
+      uPointerPresence: gl.getUniformLocation(waveProg, "uPointerPresence"),
+      uHorizonScreen: gl.getUniformLocation(waveProg, "uHorizonScreen"),
+      uCamPos: gl.getUniformLocation(waveProg, "uCamPos"),
+      uCamAngles: gl.getUniformLocation(waveProg, "uCamAngles"),
+      uFocalScale: gl.getUniformLocation(waveProg, "uFocalScale"),
+      uCenterYShift: gl.getUniformLocation(waveProg, "uCenterYShift"),
+      uHitPos: gl.getUniformLocation(waveProg, "uHitPos"),
+      uRipples: gl.getUniformLocation(waveProg, "uRipples[0]"),
+    };
+
+    const rippleUniformData = new Float32Array(MAX_RIPPLES * 4);
+
+    let width = 1;
+    let height = 1;
     let dpr = 1;
+    let pixelW = 1;
+    let pixelH = 1;
     let isVisible = true;
     let rafId = 0;
 
-    // Grid configuration (adapts to viewport width)
-    let cols = 52;
-    let rows = 34;
-    let totalVerts = cols * rows;
-
-    let projX = new Float32Array(totalVerts);
-    let projY = new Float32Array(totalVerts);
-    let projZ = new Float32Array(totalVerts);
-    let vertElev = new Float32Array(totalVerts);
-    let vertCursor = new Float32Array(totalVerts);
-
-    const worldMinX = -21;
-    const worldMaxX = 21;
-    const worldMinZ = -2.5;
-    const worldMaxZ = 27.5;
-
-    // Pointer state (normalized -1..1 and pixel coordinates)
     let targetNormX = 0;
     let targetNormY = 0;
     let smoothNormX = 0;
@@ -77,46 +511,24 @@
 
     const ripples: Ripple[] = [];
 
-    // Ambient 3D floating particles above the terrain
-    const particleCount = 42;
-    const particles: FloatingParticle[] = Array.from(
-      { length: particleCount },
-      () => ({
-        x: (Math.random() - 0.5) * 34,
-        y: 0.8 + Math.random() * 5.2,
-        z: -1 + Math.random() * 25,
-        vx: (Math.random() - 0.5) * 0.35,
-        vz: (Math.random() - 0.5) * 0.35,
-        phase: Math.random() * Math.PI * 2,
-        size: 1.2 + Math.random() * 2.0,
-        hueMix: Math.random(),
-      }),
-    );
-
-    function allocateGrid(w: number) {
-      const nextCols = w < 768 ? 34 : 54;
-      const nextRows = w < 768 ? 24 : 36;
-      if (nextCols !== cols || nextRows !== rows) {
-        cols = nextCols;
-        rows = nextRows;
-        totalVerts = cols * rows;
-        projX = new Float32Array(totalVerts);
-        projY = new Float32Array(totalVerts);
-        projZ = new Float32Array(totalVerts);
-        vertElev = new Float32Array(totalVerts);
-        vertCursor = new Float32Array(totalVerts);
-      }
-    }
-
     function updateSize() {
-      if (!canvas) return;
+      if (!canvas || !gl) return;
       const rect = canvas.getBoundingClientRect();
       width = Math.max(1, rect.width);
       height = Math.max(1, rect.height);
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      allocateGrid(width);
+      pixelW = Math.max(1, Math.round(width * dpr));
+      pixelH = Math.max(1, Math.round(height * dpr));
+      canvas.width = pixelW;
+      canvas.height = pixelH;
+      gl.viewport(0, 0, pixelW, pixelH);
+
+      if (width < 768) {
+        buildMesh(136, 92);
+      } else {
+        buildMesh(220, 140);
+      }
+
       if (!pointerActive) {
         pointerScreenX = width * 0.5;
         pointerScreenY = height * 0.6;
@@ -124,7 +536,7 @@
     }
 
     function spawnRipple(x: number, z: number, amp: number) {
-      if (ripples.length >= 6) {
+      if (ripples.length >= MAX_RIPPLES) {
         ripples.shift();
       }
       ripples.push({ x, z, age: 0, amp });
@@ -167,7 +579,7 @@
         localY >= 0 &&
         localY <= rect.height
       ) {
-        spawnRipple(smoothHitX, smoothHitZ, 1.35);
+        spawnRipple(smoothHitX, smoothHitZ, 1.15);
       }
     }
 
@@ -182,7 +594,7 @@
     let elapsed = 0;
 
     function render(now: number) {
-      if (!isVisible) {
+      if (!isVisible || !gl) {
         rafId = 0;
         return;
       }
@@ -194,19 +606,20 @@
       }
 
       // Smoothly damp normalized mouse & presence
-      const ease = 1 - Math.exp(-dt * 6.5);
+      const ease = 1 - Math.exp(-dt * 5.2);
       smoothNormX += (targetNormX - smoothNormX) * ease;
       smoothNormY += (targetNormY - smoothNormY) * ease;
-      pointerPresence += ((pointerActive ? 1 : 0) - pointerPresence) * (1 - Math.exp(-dt * 5));
+      pointerPresence +=
+        ((pointerActive ? 1 : 0) - pointerPresence) * (1 - Math.exp(-dt * 4.2));
 
-      // Camera rig reacting in 3D to mouse movement
-      const camX = smoothNormX * 3.8;
-      const camY = 4.85 - smoothNormY * 1.35;
-      const camZ = -6.4;
+      // Interactive 3D camera rig
+      const camX = smoothNormX * 3.1;
+      const camY = 4.65 - smoothNormY * 1.1;
+      const camZ = -6.2;
 
-      const pitch = 0.34 + smoothNormY * 0.09; // downward pitch angle
-      const yaw = smoothNormX * 0.16;
-      const roll = -smoothNormX * 0.065;
+      const pitch = 0.33 + smoothNormY * 0.075;
+      const yaw = smoothNormX * 0.14;
+      const roll = -smoothNormX * 0.05;
 
       const cosPitch = Math.cos(pitch);
       const sinPitch = Math.sin(pitch);
@@ -217,9 +630,10 @@
 
       const focal = Math.max(width, height) * 0.78;
       const centerX = width * 0.5;
-      const centerY = height * 0.56;
+      const centerYFrac = 0.56;
+      const centerY = height * centerYFrac;
 
-      // Raycast mouse screen position onto the y = 0 world plane
+      // Raycast mouse screen position onto the y = 0 fluid plane
       const rayCamX = (pointerScreenX - centerX) / focal;
       const rayCamY = (centerY - pointerScreenY) / focal;
       const unrollX = rayCamX * cosRoll + rayCamY * sinRoll;
@@ -232,378 +646,107 @@
 
       const hitT = -camY / worldDirY;
       const rawHitX = Math.max(
-        worldMinX * 0.95,
-        Math.min(worldMaxX * 0.95, camX + hitT * worldDirX),
+        worldMinX * 0.9,
+        Math.min(worldMaxX * 0.9, camX + hitT * worldDirX),
       );
       const rawHitZ = Math.max(
-        worldMinZ + 0.5,
-        Math.min(worldMaxZ - 1.5, camZ + hitT * worldDirZ),
+        worldMinZ + 1.0,
+        Math.min(worldMaxZ - 2.0, camZ + hitT * worldDirZ),
       );
 
-      const hitEase = 1 - Math.exp(-dt * 10);
+      const hitEase = 1 - Math.exp(-dt * 8.5);
       smoothHitX += (rawHitX - smoothHitX) * hitEase;
       smoothHitZ += (rawHitZ - smoothHitZ) * hitEase;
 
-      // Spawn subtle trailing ripples when cursor glides across the mesh
+      // Spawn gentle trailing liquid wakes when cursor glides swiftly
       if (pointerActive && !prefersReducedMotion) {
         const moveDistSq =
           (smoothHitX - lastRippleSpawnX) * (smoothHitX - lastRippleSpawnX) +
           (smoothHitZ - lastRippleSpawnZ) * (smoothHitZ - lastRippleSpawnZ);
-        if (moveDistSq > 4.2) {
-          spawnRipple(smoothHitX, smoothHitZ, 0.42);
+        if (moveDistSq > 6.5) {
+          spawnRipple(smoothHitX, smoothHitZ, 0.34);
           lastRippleSpawnX = smoothHitX;
           lastRippleSpawnZ = smoothHitZ;
         }
       }
 
-      // Advance active ripples
+      // Advance active ripples & pack into uniform array
       for (let i = ripples.length - 1; i >= 0; i--) {
         ripples[i].age += dt;
-        if (ripples[i].age > 2.4) {
+        if (ripples[i].age > 2.8) {
           ripples.splice(i, 1);
         }
       }
 
-      // Project helper
-      function projectPoint(
-        wx: number,
-        wy: number,
-        wz: number,
-      ): [number, number, number] {
-        const dx = wx - camX;
-        const dy = wy - camY;
-        const dz = wz - camZ;
-
-        const x1 = dx * cosYaw - dz * sinYaw;
-        const z1 = dx * sinYaw + dz * cosYaw;
-
-        const y2 = dy * cosPitch + z1 * sinPitch;
-        const z2 = -dy * sinPitch + z1 * cosPitch;
-
-        const cx = x1 * cosRoll - y2 * sinRoll;
-        const cy = x1 * sinRoll + y2 * cosRoll;
-
-        if (z2 <= 0.3) return [0, 0, -1];
-        const invZ = focal / z2;
-        return [centerX + cx * invZ, centerY - cy * invZ, z2];
+      rippleUniformData.fill(0);
+      for (let i = 0; i < ripples.length; i++) {
+        const rp = ripples[i];
+        const base = i * 4;
+        rippleUniformData[base] = rp.x;
+        rippleUniformData[base + 1] = rp.z;
+        rippleUniformData[base + 2] = rp.age;
+        rippleUniformData[base + 3] = rp.amp;
       }
 
-      // Compute 3D wave vertices & project
-      const stepX = (worldMaxX - worldMinX) / (cols - 1);
-      const stepZ = (worldMaxZ - worldMinZ) / (rows - 1);
+      // Project distant horizon center into UV space (0..1, bottom-up) for atmosphere glow
+      const hDx = -camX;
+      const hDy = -camY;
+      const hDz = worldMaxZ - 4.0 - camZ;
+      const hx1 = hDx * cosYaw - hDz * sinYaw;
+      const hz1 = hDx * sinYaw + hDz * cosYaw;
+      const hy2 = hDy * cosPitch + hz1 * sinPitch;
+      const hz2 = Math.max(0.5, -hDy * sinPitch + hz1 * cosPitch);
+      const hcx = hx1 * cosRoll - hy2 * sinRoll;
+      const hcy = hx1 * sinRoll + hy2 * cosRoll;
+      const horizonUvX = (centerX + (hcx * focal) / hz2) / width;
+      const horizonUvY = 1.0 - (centerY - (hcy * focal) / hz2) / height;
 
-      for (let r = 0; r < rows; r++) {
-        const wz = worldMinZ + r * stepZ;
-        const rowOffset = r * cols;
+      gl.clearDepth(1.0);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
 
-        // Edge taper so outer boundaries blend softly
-        const zEdgeFade =
-          Math.min(1, (r + 1) / 4) * Math.min(1, (rows - r) / 5);
+      // Pass 1: Smooth dithered atmosphere background
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      gl.useProgram(bgProg);
 
-        for (let c = 0; c < cols; c++) {
-          const wx = worldMinX + c * stepX;
-          const idx = rowOffset + c;
+      gl.uniform2f(bgLoc.uResolution, pixelW, pixelH);
+      gl.uniform1f(bgLoc.uTime, elapsed);
+      gl.uniform2f(bgLoc.uPointerNorm, smoothNormX, smoothNormY);
+      gl.uniform1f(bgLoc.uPointerPresence, pointerPresence);
+      gl.uniform2f(bgLoc.uHorizonScreen, horizonUvX, horizonUvY);
 
-          // Multi-layered harmonic wave motion
-          const w1 = Math.sin(wx * 0.32 + elapsed * 1.15 + wz * 0.19) * 0.68;
-          const w2 = Math.cos(wz * 0.35 - elapsed * 0.95 + wx * 0.14) * 0.54;
-          const w3 =
-            Math.sin((wx * 0.56 - wz * 0.44) + elapsed * 1.6) * 0.24;
-          let wy = (w1 + w2 + w3) * zEdgeFade;
+      gl.bindBuffer(gl.ARRAY_BUFFER, bgQuadBuf);
+      gl.enableVertexAttribArray(bgLoc.aQuadPos);
+      gl.vertexAttribPointer(bgLoc.aQuadPos, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-          // 3D cursor magnetic elevation + harmonic ring
-          let cInf = 0;
-          if (pointerPresence > 0.005) {
-            const dxC = wx - smoothHitX;
-            const dzC = wz - smoothHitZ;
-            const d2 = dxC * dxC + dzC * dzC;
-            const gauss = Math.exp(-d2 / 14.5) * pointerPresence;
-            const dist = Math.sqrt(d2);
-            const cursorWave =
-              gauss * (1.75 + 0.42 * Math.cos(dist * 1.85 - elapsed * 4.5));
-            wy += cursorWave;
-            cInf = Math.min(1, gauss * 1.35);
-          }
+      // Pass 2: High-density 3D liquid-silk wave surface with hardware depth occlusion
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(true);
+      gl.useProgram(waveProg);
 
-          // Expanding shockwave ripples
-          for (let k = 0; k < ripples.length; k++) {
-            const rp = ripples[k];
-            const dxR = wx - rp.x;
-            const dzR = wz - rp.z;
-            const distR = Math.sqrt(dxR * dxR + dzR * dzR);
-            const radius = rp.age * 9.0;
-            const diff = distR - radius;
-            const envelope =
-              Math.exp(-(diff * diff) / 2.4) *
-              Math.max(0, 1 - rp.age / 2.4) *
-              rp.amp;
-            wy += Math.cos(diff * 2.6) * envelope;
-            cInf = Math.min(1, cInf + envelope * 0.65);
-          }
+      const focalScaleX = (2.0 * focal) / width;
+      const focalScaleY = (2.0 * focal) / height;
+      const centerYShift = (0.5 - centerYFrac) * 2.0;
 
-          vertElev[idx] = wy;
-          vertCursor[idx] = cInf;
+      gl.uniform2f(waveLoc.uResolution, pixelW, pixelH);
+      gl.uniform1f(waveLoc.uTime, elapsed);
+      gl.uniform2f(waveLoc.uPointerNorm, smoothNormX, smoothNormY);
+      gl.uniform1f(waveLoc.uPointerPresence, pointerPresence);
+      gl.uniform2f(waveLoc.uHorizonScreen, horizonUvX, horizonUvY);
+      gl.uniform3f(waveLoc.uCamPos, camX, camY, camZ);
+      gl.uniform3f(waveLoc.uCamAngles, pitch, yaw, roll);
+      gl.uniform2f(waveLoc.uFocalScale, focalScaleX, focalScaleY);
+      gl.uniform1f(waveLoc.uCenterYShift, centerYShift);
+      gl.uniform2f(waveLoc.uHitPos, smoothHitX, smoothHitZ);
+      gl.uniform4fv(waveLoc.uRipples, rippleUniformData);
 
-          const [sx, sy, sz] = projectPoint(wx, wy, wz);
-          projX[idx] = sx;
-          projY[idx] = sy;
-          projZ[idx] = sz;
-        }
-      }
-
-      // Begin drawing
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-
-      // 1. Atmospheric horizon mist & 3D cursor glow
-      const [, horizonY, horizonZ] = projectPoint(0, 0, worldMaxZ);
-      if (horizonZ > 0) {
-        const horizonGrad = ctx.createRadialGradient(
-          centerX + smoothNormX * 60,
-          horizonY + 20,
-          10,
-          centerX,
-          horizonY + 40,
-          Math.max(width * 0.55, 420),
-        );
-        horizonGrad.addColorStop(0, "rgba(99, 102, 241, 0.16)");
-        horizonGrad.addColorStop(0.45, "rgba(168, 85, 247, 0.07)");
-        horizonGrad.addColorStop(1, "rgba(10, 10, 10, 0)");
-        ctx.fillStyle = horizonGrad;
-        ctx.fillRect(0, 0, width, height);
-      }
-
-      if (pointerPresence > 0.01) {
-        const [gx, gy, gz] = projectPoint(smoothHitX, 0.8, smoothHitZ);
-        if (gz > 0) {
-          const glowRadius = Math.max(150, Math.min(420, (focal / gz) * 5.6));
-          const grad = ctx.createRadialGradient(
-            gx,
-            gy,
-            0,
-            gx,
-            gy,
-            glowRadius,
-          );
-          grad.addColorStop(
-            0,
-            `rgba(168, 85, 247, ${(0.28 * pointerPresence).toFixed(3)})`,
-          );
-          grad.addColorStop(
-            0.42,
-            `rgba(34, 211, 238, ${(0.15 * pointerPresence).toFixed(3)})`,
-          );
-          grad.addColorStop(1, "rgba(10, 10, 10, 0)");
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(gx, gy, glowRadius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // 2. Render 3D terrain back-to-front (painter's occlusion + depth-shaded mesh)
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-
-      for (let r = rows - 1; r >= 0; r--) {
-        const rowOffset = r * cols;
-        const depthNorm = r / (rows - 1); // 0 = near, 1 = far
-        const depthFade =
-          Math.pow(1 - depthNorm, 1.45) * Math.min(1, r * 0.45 + 0.22);
-        const occlusionFade = Math.pow(1 - depthNorm, 2.1);
-
-        // Occlusion + subtle surface shading for front-facing quad strips between r and r + 1
-        if (r < rows - 1) {
-          const farOffset = (r + 1) * cols;
-          for (let c = 0; c < cols - 1; c++) {
-            const i00 = rowOffset + c;
-            const i10 = rowOffset + c + 1;
-            const i01 = farOffset + c;
-            const i11 = farOffset + c + 1;
-
-            if (
-              projZ[i00] < 0 ||
-              projZ[i10] < 0 ||
-              projZ[i01] < 0 ||
-              projZ[i11] < 0
-            ) {
-              continue;
-            }
-
-            const nearMidY = (projY[i00] + projY[i10]) * 0.5;
-            const farMidY = (projY[i01] + projY[i11]) * 0.5;
-
-            // Front-facing slope occludes background rows behind wave crests
-            if (nearMidY > farMidY - 1.5) {
-              const xNormQuad = ((c + 0.5) / (cols - 1)) * 2 - 1;
-              const quadEdgeFade = Math.max(
-                0,
-                1 - Math.pow(Math.abs(xNormQuad), 2.4),
-              );
-              const fillAlpha = 0.82 * occlusionFade * quadEdgeFade;
-              if (fillAlpha <= 0.02) continue;
-
-              const avgCursor =
-                (vertCursor[i00] +
-                  vertCursor[i10] +
-                  vertCursor[i01] +
-                  vertCursor[i11]) *
-                0.25;
-              const avgElev =
-                (vertElev[i00] +
-                  vertElev[i10] +
-                  vertElev[i01] +
-                  vertElev[i11]) *
-                0.25;
-
-              ctx.beginPath();
-              ctx.moveTo(projX[i00], projY[i00]);
-              ctx.lineTo(projX[i10], projY[i10]);
-              ctx.lineTo(projX[i11], projY[i11]);
-              ctx.lineTo(projX[i01], projY[i01]);
-              ctx.closePath();
-
-              if (avgCursor > 0.06 || avgElev > 0.42) {
-                const highlight = Math.min(
-                  1,
-                  avgCursor * 0.9 + Math.max(0, avgElev - 0.35) * 0.38,
-                );
-                const red = Math.round(10 + highlight * 46);
-                const green = Math.round(10 + highlight * 64);
-                const blue = Math.round(14 + highlight * 124);
-                ctx.fillStyle = `rgba(${red}, ${green}, ${blue}, ${fillAlpha.toFixed(3)})`;
-              } else {
-                ctx.fillStyle = `rgba(10, 10, 12, ${fillAlpha.toFixed(3)})`;
-              }
-              ctx.fill();
-            }
-          }
-
-          // Z-axis connecting ribs from row r to row r + 1
-          for (let c = 0; c < cols; c++) {
-            const iNear = rowOffset + c;
-            const iFar = farOffset + c;
-            if (projZ[iNear] < 0 || projZ[iFar] < 0) continue;
-
-            const xEdgeFade =
-              1 - Math.pow(Math.abs((c / (cols - 1)) * 2 - 1), 2.5);
-            if (xEdgeFade <= 0.02) continue;
-
-            const cInf = (vertCursor[iNear] + vertCursor[iFar]) * 0.5;
-            const elev = (vertElev[iNear] + vertElev[iFar]) * 0.5;
-            const crestMix = Math.max(0, Math.min(1, (elev + 0.65) / 1.9));
-            const alpha =
-              depthFade * xEdgeFade * (0.22 + crestMix * 0.28 + cInf * 0.52);
-
-            if (alpha <= 0.015) continue;
-
-            const mix = Math.min(1, crestMix * 0.48 + cInf * 0.88);
-            const rCol = Math.round(99 + (34 - 99) * mix);
-            const gCol = Math.round(102 + (211 - 102) * mix);
-            const bCol = Math.round(241 + (238 - 241) * mix);
-
-            ctx.strokeStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${Math.min(0.92, alpha).toFixed(3)})`;
-            ctx.lineWidth = 0.8 + cInf * 0.85;
-            ctx.beginPath();
-            ctx.moveTo(projX[iNear], projY[iNear]);
-            ctx.lineTo(projX[iFar], projY[iFar]);
-            ctx.stroke();
-          }
-        }
-
-        // X-axis wave ridge segments along row r
-        for (let c = 0; c < cols - 1; c++) {
-          const i0 = rowOffset + c;
-          const i1 = rowOffset + c + 1;
-          if (projZ[i0] < 0 || projZ[i1] < 0) continue;
-
-          const xNorm = ((c + 0.5) / (cols - 1)) * 2 - 1;
-          const xEdgeFade = 1 - Math.pow(Math.abs(xNorm), 2.4);
-          if (xEdgeFade <= 0.02) continue;
-
-          const cInf = (vertCursor[i0] + vertCursor[i1]) * 0.5;
-          const elev = (vertElev[i0] + vertElev[i1]) * 0.5;
-          const crestMix = Math.max(0, Math.min(1, (elev + 0.55) / 1.8));
-
-          const alpha =
-            depthFade * xEdgeFade * (0.32 + crestMix * 0.45 + cInf * 0.58);
-          if (alpha <= 0.015) continue;
-
-          // Blend from primary purple/indigo (#a855f7 / #818cf8) to bright cyan (#22d3ee) at crests/cursor
-          const mix = Math.min(1, crestMix * 0.52 + cInf * 0.88);
-          const rCol = Math.round(162 + (34 - 162) * mix);
-          const gCol = Math.round(94 + (211 - 94) * mix);
-          const bCol = Math.round(247 + (238 - 247) * mix);
-
-          ctx.strokeStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${Math.min(0.98, alpha).toFixed(3)})`;
-          ctx.lineWidth = 1.0 + crestMix * 0.75 + cInf * 1.25;
-          ctx.beginPath();
-          ctx.moveTo(projX[i0], projY[i0]);
-          ctx.lineTo(projX[i1], projY[i1]);
-          ctx.stroke();
-
-          // Luminous intersection nodes on wave crests and near cursor
-          if (cInf > 0.14 || (crestMix > 0.62 && (c + r) % 2 === 0)) {
-            const nodeAlpha = Math.min(
-              0.98,
-              depthFade * xEdgeFade * (cInf * 0.95 + crestMix * 0.52),
-            );
-            if (nodeAlpha > 0.08) {
-              const nodeRadius =
-                (1.2 + cInf * 2.1) * Math.min(1.4, 10.5 / projZ[i0]);
-              ctx.fillStyle =
-                cInf > 0.3
-                  ? `rgba(165, 243, 252, ${nodeAlpha.toFixed(3)})`
-                  : `rgba(216, 180, 254, ${nodeAlpha.toFixed(3)})`;
-              ctx.beginPath();
-              ctx.arc(projX[i0], projY[i0], nodeRadius, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
-        }
-      }
-
-      // 3. Floating 3D depth particles reacting to camera & cursor
-      for (let i = 0; i < particleCount; i++) {
-        const p = particles[i];
-        if (!prefersReducedMotion) {
-          p.x += p.vx * dt;
-          p.z += p.vz * dt;
-
-          // Subtle attraction/swirl around 3D cursor
-          if (pointerPresence > 0.05) {
-            const dx = smoothHitX - p.x;
-            const dz = smoothHitZ - p.z;
-            const d2 = dx * dx + dz * dz + 4;
-            const pull = (1.8 * pointerPresence * dt) / d2;
-            p.x += (-dz * 0.8 + dx * 0.35) * pull;
-            p.z += (dx * 0.8 + dz * 0.35) * pull;
-          }
-
-          if (p.x < -18) p.x = 18;
-          if (p.x > 18) p.x = -18;
-          if (p.z < -1) p.z = 24;
-          if (p.z > 24) p.z = -1;
-        }
-
-        const bobY = p.y + Math.sin(elapsed * 1.3 + p.phase) * 0.35;
-        const [px, py, pz] = projectPoint(p.x, bobY, p.z);
-        if (pz <= 0.8) continue;
-
-        const pDepthAlpha = Math.max(0, Math.min(1, 1 - pz / 28));
-        const pulse = 0.55 + 0.45 * Math.sin(elapsed * 2.1 + p.phase);
-        const alpha = pDepthAlpha * pulse * 0.65;
-        if (alpha <= 0.03) continue;
-
-        const radius = Math.max(0.7, p.size * (9 / pz));
-        ctx.fillStyle =
-          p.hueMix > 0.5
-            ? `rgba(34, 211, 238, ${alpha.toFixed(3)})`
-            : `rgba(192, 132, 252, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(px, py, radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, gridVertBuf);
+      gl.enableVertexAttribArray(waveLoc.aGridPos);
+      gl.vertexAttribPointer(waveLoc.aGridPos, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gridIdxBuf);
+      gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
 
       rafId = requestAnimationFrame(render);
     }
@@ -647,6 +790,11 @@
       window.removeEventListener("pointermove", handlePointerMove);
       window.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("mouseleave", handlePointerLeave);
+      gl.deleteBuffer(bgQuadBuf);
+      gl.deleteBuffer(gridVertBuf);
+      gl.deleteBuffer(gridIdxBuf);
+      gl.deleteProgram(bgProg);
+      gl.deleteProgram(waveProg);
     };
   });
 </script>

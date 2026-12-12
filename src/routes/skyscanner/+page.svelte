@@ -166,9 +166,9 @@
       <div class="flex-shrink-0 relative">
         <div class="w-64 h-64 rounded-2xl overflow-hidden ring-1 ring-white/10">
           <img
-            src="/selfie/selfie-styled.png"
+            src="/selfie/marcello-bridge.jpg"
             alt="Marcello Annicchiarico"
-            class="w-full h-full object-cover object-top"
+            class="w-full h-full object-cover"
           />
         </div>
       </div>
