@@ -10,51 +10,13 @@
     type KnowledgeItem,
   } from "$lib/data/knowledge";
 
-  interface Chapter {
-    id: string;
-    num: string;
-    label: string;
-    watermark: string;
-    icon: string;
-  }
-
-  const chapters: Chapter[] = [
-    {
-      id: "overview",
-      num: "01",
-      label: "Overview",
-      watermark: "IDENTITY",
-      icon: "mdi:compass-outline",
-    },
-    {
-      id: "skills",
-      num: "02",
-      label: "Capabilities",
-      watermark: "CRAFT",
-      icon: "mdi:layers-triple-outline",
-    },
-    {
-      id: "leadership",
-      num: "03",
-      label: "Leadership",
-      watermark: "IMPACT",
-      icon: "mdi:account-group-outline",
-    },
-    {
-      id: "tools",
-      num: "04",
-      label: "Tech Stack",
-      watermark: "ECOSYSTEM",
-      icon: "mdi:radar",
-    },
-    {
-      id: "references",
-      num: "05",
-      label: "References",
-      watermark: "PROOF",
-      icon: "mdi:verified",
-    },
-  ];
+  const sectionIds = [
+    "overview",
+    "skills",
+    "leadership",
+    "tools",
+    "references",
+  ] as const;
 
   const heroStats = [
     {
@@ -212,7 +174,6 @@
       logo: "/company/smava.png",
       file: "/recommendation/SMAVA recommendation.jpg",
       type: "image",
-      badge: "Verified Scan",
       description:
         "Recognized for frontend craftsmanship, rapid iteration on high-conversion fintech funnels, and strong collaboration across product and engineering.",
     },
@@ -222,7 +183,6 @@
       logo: "/company/evaglobal.png",
       file: "/recommendation/EVA recommendation.pdf",
       type: "pdf",
-      badge: "Official PDF",
       description:
         "Endorsed for architecting a comprehensive React & Storybook UI library and elevating frontend reliability across an enterprise EV charging platform.",
     },
@@ -232,7 +192,6 @@
       logo: "",
       file: "/recommendation/Passnfly recommendation.pdf",
       type: "pdf",
-      badge: "Official PDF",
       description:
         "Commended for full-lifecycle ownership, intuitive interface design, and delivering dependable customer-facing travel automation software.",
     },
@@ -395,7 +354,6 @@
     references: 0,
   });
 
-  let activeChapterId = $state("overview");
   let activeCategoryId = $state("ai");
   let toolSearch = $state("");
   let selectedTool = $state<KnowledgeItem>(
@@ -473,36 +431,28 @@
     );
     pageProgress.target = Math.min(1, Math.max(0, window.scrollY / docHeight));
 
-    // Active chapter detection + per-section normalized viewport offset (-1..1) for parallax
-    const focalY = window.innerHeight * 0.38;
-    let currentId = chapters[0].id;
+    // Per-section normalized viewport offset (-1..1) for parallax & reveal
     const nextOffsets: Record<string, number> = { ...sectionOffsets };
 
-    for (const chapter of chapters) {
-      const el = sectionEls[chapter.id];
+    for (const id of sectionIds) {
+      const el = sectionEls[id];
       if (!el) continue;
       const r = el.getBoundingClientRect();
       const centerDelta =
         (r.top + r.height * 0.35 - window.innerHeight * 0.5) /
         Math.max(window.innerHeight, 1);
-      nextOffsets[chapter.id] = Math.max(-1, Math.min(1, centerDelta));
+      nextOffsets[id] = Math.max(-1, Math.min(1, centerDelta));
 
       if (r.top < window.innerHeight * 0.92) {
-        revealed[chapter.id] = true;
-      }
-
-      if (r.top <= focalY) {
-        currentId = chapter.id;
+        revealed[id] = true;
       }
     }
 
     sectionOffsets = nextOffsets;
-    activeChapterId = currentId;
   }
 
   function scrollToChapter(chapterId: string, instant = false) {
     if (typeof window === "undefined") return;
-    activeChapterId = chapterId;
     revealed[chapterId] = true;
 
     if (chapterId === "overview") {
@@ -557,7 +507,7 @@
     updateScrollState();
 
     const initialHash = window.location.hash.replace("#", "").toLowerCase();
-    if (initialHash && chapters.some((c) => c.id === initialHash)) {
+    if (initialHash && sectionIds.includes(initialHash as (typeof sectionIds)[number])) {
       requestAnimationFrame(() => {
         scrollToChapter(initialHash, true);
       });
@@ -565,7 +515,7 @@
 
     const onHashChange = () => {
       const hash = window.location.hash.replace("#", "").toLowerCase();
-      if (hash && chapters.some((c) => c.id === hash)) {
+      if (hash && sectionIds.includes(hash as (typeof sectionIds)[number])) {
         scrollToChapter(hash, false);
       }
     };
@@ -596,7 +546,7 @@
   ></div>
 </div>
 
-<div class="relative min-h-screen bg-[#0a0a0a] text-white selection:bg-primary-500 selection:text-white pb-24 lg:pb-0">
+<div class="relative min-h-screen bg-[#0a0a0a] text-white selection:bg-primary-500 selection:text-white">
   <!-- Continuous Ambient Architectural Grid & Cursor-Reactive Orbs -->
   <div class="pointer-events-none fixed inset-0 z-0 overflow-hidden">
     <div
@@ -789,7 +739,7 @@
   <!-- =================================================================== -->
   <!-- CONNECTED SECTIONS                                                  -->
   <!-- =================================================================== -->
-  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-28">
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pb-24">
 
     <!-- Vertical Bridge Connector from Hero -->
     <div class="flex flex-col items-center py-6">
@@ -810,7 +760,7 @@
         class="pointer-events-none select-none hidden md:block absolute -top-4 right-0 font-bold text-8xl lg:text-9xl leading-none tracking-tighter text-white/[0.025]"
         style:transform="translate3d(0, {(sectionOffsets.skills ?? 0) * -36}px, 0)"
       >
-        02 / CRAFT
+        CRAFT
       </div>
 
       <div
@@ -821,7 +771,7 @@
         <div>
           <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-secondary-400 mb-2">
             <span class="w-6 h-px bg-secondary-400/60"></span>
-            <span>02 / Capabilities</span>
+            <span>Capabilities</span>
           </div>
           <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
             End-to-End Product Capabilities
@@ -912,7 +862,7 @@
         class="pointer-events-none select-none hidden md:block absolute top-2 right-0 font-bold text-8xl lg:text-9xl leading-none tracking-tighter text-white/[0.025]"
         style:transform="translate3d(0, {(sectionOffsets.leadership ?? 0) * -36}px, 0)"
       >
-        03 / IMPACT
+        IMPACT
       </div>
 
       <div
@@ -923,7 +873,7 @@
         <div>
           <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-primary-400 mb-2">
             <span class="w-6 h-px bg-primary-400/60"></span>
-            <span>03 / Engineering Leadership</span>
+            <span>Engineering Leadership</span>
           </div>
           <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
             How I Lead Teams & Evolve Systems
@@ -1019,7 +969,7 @@
         class="pointer-events-none select-none hidden md:block absolute top-2 right-0 font-bold text-8xl lg:text-9xl leading-none tracking-tighter text-white/[0.025]"
         style:transform="translate3d(0, {(sectionOffsets.tools ?? 0) * -36}px, 0)"
       >
-        04 / STACK
+        STACK
       </div>
 
       <div
@@ -1030,7 +980,7 @@
         <div>
           <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-secondary-400 mb-2">
             <span class="w-6 h-px bg-secondary-400/60"></span>
-            <span>04 / Interactive Tech Radar</span>
+            <span>Interactive Tech Radar</span>
           </div>
           <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
             Tools & Production Ecosystem
@@ -1264,7 +1214,7 @@
         class="pointer-events-none select-none hidden md:block absolute top-2 right-0 font-bold text-8xl lg:text-9xl leading-none tracking-tighter text-white/[0.025]"
         style:transform="translate3d(0, {(sectionOffsets.references ?? 0) * -36}px, 0)"
       >
-        05 / PROOF
+        PROOF
       </div>
 
       <div
@@ -1275,7 +1225,7 @@
         <div>
           <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-primary-400 mb-2">
             <span class="w-6 h-px bg-primary-400/60"></span>
-            <span>05 / Endorsements</span>
+            <span>Endorsements</span>
           </div>
           <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
             References & Recommendations
@@ -1307,37 +1257,29 @@
             ></div>
 
             <div>
-              <div class="flex items-center justify-between gap-3 mb-4">
-                <div class="flex items-center gap-3.5">
-                  <div
-                    class="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden p-2 flex-shrink-0"
-                  >
-                    {#if rec.logo}
-                      <img
-                        src={rec.logo}
-                        alt="{rec.company} logo"
-                        class="w-full h-full object-contain"
-                      />
-                    {:else}
-                      <Icon
-                        icon="mdi:airplane-takeoff"
-                        class="w-6 h-6 text-secondary-400"
-                      />
-                    {/if}
-                  </div>
-                  <div>
-                    <h3 class="text-lg font-bold text-white leading-tight">
-                      {rec.company}
-                    </h3>
-                    <p class="text-xs text-zinc-500 mt-0.5">{rec.role}</p>
-                  </div>
-                </div>
-
-                <span
-                  class="px-2.5 py-1 rounded-full text-[11px] font-mono font-medium bg-white/5 border border-white/10 text-zinc-300 whitespace-nowrap"
+              <div class="flex items-center gap-3.5 mb-4">
+                <div
+                  class="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden p-2 flex-shrink-0"
                 >
-                  {rec.badge}
-                </span>
+                  {#if rec.logo}
+                    <img
+                      src={rec.logo}
+                      alt="{rec.company} logo"
+                      class="w-full h-full object-contain"
+                    />
+                  {:else}
+                    <Icon
+                      icon="mdi:airplane-takeoff"
+                      class="w-6 h-6 text-secondary-400"
+                    />
+                  {/if}
+                </div>
+                <div>
+                  <h3 class="text-lg font-bold text-white leading-tight">
+                    {rec.company}
+                  </h3>
+                  <p class="text-xs text-zinc-500 mt-0.5">{rec.role}</p>
+                </div>
               </div>
 
               <p class="text-sm text-[#a0a0a0] leading-relaxed">
@@ -1411,34 +1353,5 @@
         </div>
       </div>
     </section>
-  </div>
-
-  <!-- Unified Floating Glass Chapter Dock (Desktop & Mobile) -->
-  <div class="fixed bottom-4 sm:bottom-5 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-40 pointer-events-none flex justify-center">
-    <nav
-      aria-label="About page sections"
-      class="pointer-events-auto flex items-center justify-between sm:justify-center gap-1 sm:gap-1.5 p-1.5 sm:px-2.5 sm:py-2 rounded-2xl sm:rounded-full bg-[#111116]/90 backdrop-blur-xl border border-zinc-800/90 shadow-[0_14px_40px_rgba(0,0,0,0.65)] overflow-x-auto max-w-full"
-    >
-      {#each chapters as chapter}
-        {@const isCurrent = activeChapterId === chapter.id}
-        <button
-          type="button"
-          onclick={() => scrollToChapter(chapter.id)}
-          class="cursor-pointer whitespace-nowrap px-2.5 sm:px-4 py-1.5 rounded-xl sm:rounded-full text-[11px] sm:text-xs font-medium flex items-center justify-center gap-1.5 sm:gap-2 transition-all duration-300 {isCurrent
-            ? 'bg-gradient-to-r from-primary-500 to-secondary-500 text-white shadow-[0_0_18px_rgba(99,102,241,0.45)]'
-            : 'text-zinc-400 hover:text-white hover:bg-white/5'}"
-        >
-          <span class="hidden sm:inline font-mono text-[10px] opacity-75">{chapter.num}</span>
-          <Icon icon={chapter.icon} class="sm:hidden w-3.5 h-3.5 flex-shrink-0" />
-          <span>{chapter.label}</span>
-        </button>
-      {/each}
-
-      <div class="hidden md:flex items-center pl-2.5 pr-2 border-l border-zinc-800">
-        <span class="font-mono text-[11px] text-zinc-400 w-9 text-right">
-          {Math.round(pageProgress.current * 100)}%
-        </span>
-      </div>
-    </nav>
   </div>
 </div>
