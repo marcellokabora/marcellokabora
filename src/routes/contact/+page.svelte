@@ -1,204 +1,362 @@
 <script lang="ts">
   import Icon from "@iconify/svelte";
-  import { fade, fly as flyAnim } from "svelte/transition";
+  import { fade, fly } from "svelte/transition";
+  import { cubicOut } from "svelte/easing";
   import MetaTags from "$lib/components/MetaTags.svelte";
-  import { fly } from "svelte/transition";
+
+  const email = "marcellokabora@gmail.com";
+  let copied = $state(false);
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(email);
+      copied = true;
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        copied = false;
+      }, 2200);
+    } catch {
+      window.location.href = `mailto:${email}`;
+    }
+  }
 
   const socialLinks = [
     {
       name: "LinkedIn",
+      handle: "in/marcellokabora",
       url: "https://linkedin.com/in/marcellokabora",
       icon: "mdi:linkedin",
-      color: "from-blue-500 to-blue-600",
-      description: "Connect with me professionally",
+      accent: "group-hover:text-secondary-400 group-hover:border-secondary-400/40 group-hover:bg-secondary-500/15",
+      description: "Professional profile & recommendations",
     },
     {
       name: "GitHub",
+      handle: "@marcellokabora",
       url: "https://github.com/marcellokabora",
       icon: "mdi:github",
-      color: "from-primary-500 to-primary-600",
-      description: "Check out my repositories",
+      accent: "group-hover:text-primary-300 group-hover:border-primary-400/40 group-hover:bg-primary-500/15",
+      description: "Open-source work & code repositories",
     },
     {
-      name: "Twitter",
+      name: "Twitter / X",
+      handle: "@marcellokabora",
       url: "https://twitter.com/marcellokabora",
       icon: "mdi:twitter",
-      color: "from-secondary-500 to-secondary-600",
-      description: "Follow my updates",
+      accent: "group-hover:text-sky-400 group-hover:border-sky-400/40 group-hover:bg-sky-500/15",
+      description: "Thoughts on product & frontend engineering",
+    },
+  ];
+
+  const quickFacts = [
+    {
+      icon: "material-symbols:location-on-outline",
+      label: "Based in",
+      value: "Barcelona, ES (CET)",
+    },
+    {
+      icon: "material-symbols:schedule-outline",
+      label: "Response time",
+      value: "Within 24 hours",
+    },
+    {
+      icon: "material-symbols:public",
+      label: "Availability",
+      value: "Remote & Relocation",
     },
   ];
 </script>
 
 <MetaTags
-  title="Marcello Annicchiarico | Contacts"
+  title="Contact | Marcello Annicchiarico"
   url="https://marcellokabora.com/contact"
 />
 
 <div
-  class="relative flex items-center overflow-hidden min-h-[60vh]"
-  in:fade={{ duration: 800 }}
+  class="relative min-h-screen overflow-hidden bg-neutral-950 text-white"
+  in:fade={{ duration: 400 }}
 >
-  <div class="absolute inset-0 -z-10">
-    <img
-      src="/photo/coding-multi.jpg"
-      alt="Contact background"
-      class="w-full h-full object-cover scale-105"
-    />
-    <div
-      class="absolute inset-0 bg-gradient-to-t from-[var(--bg-color)]/90 via-[var(--bg-color)]/50 to-[var(--bg-color)]/20"
-    ></div>
-    <div
-      class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-b from-transparent to-[var(--bg-color)] pointer-events-none"
-    ></div>
-  </div>
-  <div class="container mx-auto max-w-6xl px-6 py-20 pt-32 w-full text-center">
-    <div in:flyAnim={{ y: -16, duration: 500, delay: 150 }}>
-      <span
-        class="inline-flex items-center gap-2 px-3 py-1 mb-5 rounded-full text-xs font-semibold uppercase tracking-widest bg-cyan-500/20 border border-cyan-500/30 text-cyan-300"
-      >
-        <Icon icon="material-symbols:mail-outline" class="text-sm" />
-        Get in Touch
-      </span>
-    </div>
-    <h1
-      class="text-4xl md:text-6xl lg:text-7xl font-bold text-white leading-tight mb-4"
-      in:flyAnim={{ y: 30, duration: 700, delay: 250 }}
-    >
-      Let's connect
-    </h1>
-    <p
-      class="text-lg text-zinc-300 max-w-xl mx-auto mb-10"
-      in:flyAnim={{ y: 20, duration: 600, delay: 350 }}
-    >
-      Open to new opportunities and collaborations
-    </p>
-    <div
-      class="flex flex-wrap gap-3 justify-center"
-      in:flyAnim={{ y: 20, duration: 600, delay: 450 }}
-    >
-      {#each socialLinks as social}
-        <a
-          href={social.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="flex items-center gap-3 px-5 py-3 rounded-2xl bg-black/50 backdrop-blur-md border border-cyan-500/20 hover:border-cyan-400/50 transition-all duration-300 hover:-translate-y-0.5"
+  <!-- Ambient Background Atmosphere (replaces harsh photo background) -->
+  <div
+    class="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[780px] h-[460px] rounded-full bg-primary-600/20 blur-[160px]"
+  ></div>
+  <div
+    class="pointer-events-none absolute top-[28%] -right-32 w-[480px] h-[480px] rounded-full bg-secondary-600/14 blur-[150px]"
+  ></div>
+  <div
+    class="pointer-events-none absolute top-[55%] -left-40 w-[440px] h-[440px] rounded-full bg-primary-700/12 blur-[150px]"
+  ></div>
+  <div
+    class="pointer-events-none absolute inset-x-0 top-0 h-[760px] opacity-[0.22]"
+    style="background-image: radial-gradient(rgba(255,255,255,0.16) 1px, transparent 1px); background-size: 28px 28px; mask-image: radial-gradient(ellipse 75% 65% at 50% 22%, black 20%, transparent 100%);"
+  ></div>
+
+  <div class="relative z-10 max-w-6xl mx-auto px-5 sm:px-8 pt-32 lg:pt-40 pb-24">
+    <!-- Hero Header -->
+    <header class="max-w-3xl mb-14 lg:mb-16">
+      <div in:fly={{ y: -12, duration: 500, easing: cubicOut }}>
+        <span
+          class="inline-flex items-center gap-2 px-3.5 py-1.5 mb-6 rounded-full text-xs font-medium bg-white/[0.04] border border-white/[0.1] text-zinc-300 backdrop-blur-md"
         >
-          <Icon icon={social.icon} class="text-cyan-400 text-xl" />
-          <div class="text-sm font-semibold text-white">{social.name}</div>
-        </a>
-      {/each}
-    </div>
-  </div>
-</div>
+          <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Open to new opportunities · Barcelona & Remote</span>
+        </span>
+      </div>
 
-<div
-  class="pb-16 px-4 max-w-6xl mx-auto"
-  in:fly={{ y: 100, duration: 1000, delay: 100 }}
->
-  <!-- QR Codes Section (Mobile Only) -->
-  <div class="md:hidden my-16">
-    <div class="text-center mb-8">
-      <h2 class="text-3xl font-bold mb-4 text-white">Quick Connect</h2>
-      <p class="text-zinc-400">Scan these QR codes to connect with me</p>
-    </div>
-
-    <div class="space-y-6">
-      <!-- LinkedIn QR Code (Featured) -->
-      <div
-        class="bg-zinc-900/50 border-2 border-primary-500/50 rounded-2xl p-6 backdrop-blur-sm"
+      <h1
+        in:fly={{ y: 20, duration: 600, delay: 80, easing: cubicOut }}
+        class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] bg-clip-text text-transparent bg-gradient-to-b from-white via-zinc-100 to-zinc-400 mb-5"
       >
-        <div class="flex flex-col items-center text-center space-y-4">
-          <div class="flex items-center gap-2 mb-2">
-            <Icon icon="mdi:linkedin" class="w-6 h-6 text-blue-500" />
-            <h3 class="text-xl font-bold text-white">LinkedIn Profile</h3>
+        Let's start a conversation.
+      </h1>
+
+      <p
+        in:fly={{ y: 20, duration: 600, delay: 160, easing: cubicOut }}
+        class="text-base sm:text-lg text-zinc-400 leading-relaxed max-w-2xl"
+      >
+        Whether you're hiring a Product Engineer, scaling frontend architecture,
+        or building agentic AI systems — reach out directly and I'll get back to
+        you promptly.
+      </p>
+    </header>
+
+    <!-- Primary Contact Bento Grid -->
+    <div
+      in:fly={{ y: 24, duration: 650, delay: 220, easing: cubicOut }}
+      class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-12 md:mb-0"
+    >
+      <!-- Left: Direct Email Featured Card -->
+      <div
+        class="lg:col-span-7 relative overflow-hidden rounded-3xl bg-[#0e0e14]/85 backdrop-blur-2xl border border-white/[0.09] p-7 sm:p-9 flex flex-col justify-between shadow-[0_24px_80px_rgba(0,0,0,0.5)]"
+      >
+        <!-- Top Hairline & Glow -->
+        <div
+          class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary-400/60 to-transparent"
+        ></div>
+        <div
+          class="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-primary-500/15 blur-3xl"
+        ></div>
+
+        <div class="relative">
+          <div class="flex items-center justify-between gap-4 mb-6">
+            <span
+              class="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.2em] text-primary-300"
+            >
+              <Icon icon="material-symbols:mail-outline" class="w-4 h-4" />
+              Direct Email
+            </span>
+            <span
+              class="text-[11px] font-mono text-zinc-500 px-2.5 py-1 rounded-full bg-white/[0.03] border border-white/[0.06]"
+            >
+              Preferred
+            </span>
           </div>
-          <div class="bg-white p-4 rounded-xl">
+
+          <p class="text-sm text-zinc-400 mb-2">
+            Drop me a line anytime at
+          </p>
+          <a
+            href="mailto:{email}"
+            class="inline-block text-xl sm:text-3xl font-semibold tracking-tight text-white hover:text-primary-300 transition-colors duration-200 break-all"
+          >
+            {email}
+          </a>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap items-center gap-3 mt-7">
+            <a
+              href="mailto:{email}"
+              class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-400 hover:to-primary-600 shadow-[0_8px_28px_rgba(99,102,241,0.35)] hover:shadow-[0_12px_36px_rgba(99,102,241,0.5)] active:scale-[0.98] transition-all duration-200"
+            >
+              <Icon icon="material-symbols:send-outline" class="w-4 h-4" />
+              <span>Write an Email</span>
+            </a>
+
+            <button
+              type="button"
+              onclick={copyEmail}
+              class="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium border transition-all duration-200 active:scale-[0.98] cursor-pointer {copied
+                ? 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35'
+                : 'text-zinc-200 hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.1] hover:border-white/[0.2]'}"
+            >
+              <Icon
+                icon={copied
+                  ? "material-symbols:check-circle-outline"
+                  : "material-symbols:content-copy-outline"}
+                class="w-4 h-4"
+              />
+              <span>{copied ? "Copied to clipboard" : "Copy address"}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Info Strip -->
+        <div
+          class="relative mt-10 pt-6 border-t border-white/[0.07] grid grid-cols-1 sm:grid-cols-3 gap-4"
+        >
+          {#each quickFacts as fact}
+            <div class="flex items-start gap-2.5">
+              <div
+                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.04] border border-white/[0.07] text-primary-300"
+              >
+                <Icon icon={fact.icon} class="w-4 h-4" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+                  {fact.label}
+                </div>
+                <div class="text-xs font-medium text-zinc-200 mt-0.5">
+                  {fact.value}
+                </div>
+              </div>
+            </div>
+          {/each}
+        </div>
+      </div>
+
+      <!-- Right: Social Channels Card -->
+      <div
+        class="lg:col-span-5 relative overflow-hidden rounded-3xl bg-[#0e0e14]/85 backdrop-blur-2xl border border-white/[0.09] p-7 sm:p-8 flex flex-col justify-between shadow-[0_24px_80px_rgba(0,0,0,0.5)]"
+      >
+        <div
+          class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-secondary-400/45 to-transparent"
+        ></div>
+
+        <div>
+          <div
+            class="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-500 mb-5"
+          >
+            Social & Profiles
+          </div>
+
+          <div class="space-y-3">
+            {#each socialLinks as social}
+              <a
+                href={social.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex items-center gap-4 p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.07] hover:border-white/[0.15] transition-all duration-200"
+              >
+                <div
+                  class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] border border-white/[0.08] text-zinc-300 transition-all duration-200 {social.accent}"
+                >
+                  <Icon icon={social.icon} class="w-5 h-5" />
+                </div>
+
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-semibold text-white">
+                      {social.name}
+                    </span>
+                    <span class="text-xs font-mono text-zinc-500 truncate">
+                      {social.handle}
+                    </span>
+                  </div>
+                  <p class="text-xs text-zinc-400 truncate mt-0.5">
+                    {social.description}
+                  </p>
+                </div>
+
+                <Icon
+                  icon="material-symbols:arrow-outward"
+                  class="w-4 h-4 shrink-0 text-zinc-600 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all duration-200"
+                />
+              </a>
+            {/each}
+          </div>
+        </div>
+
+        <div class="mt-6 pt-5 border-t border-white/[0.07]">
+          <a
+            href="/Marcello Annicchiarico.pdf"
+            download
+            class="group flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-primary-500/10 hover:bg-primary-500/18 border border-primary-400/25 hover:border-primary-400/45 transition-all duration-200"
+          >
+            <div class="flex items-center gap-3">
+              <Icon
+                icon="material-symbols:description-outline"
+                class="w-5 h-5 text-primary-300"
+              />
+              <div>
+                <div class="text-sm font-semibold text-white leading-tight">
+                  Download Resume
+                </div>
+                <div class="text-[11px] font-mono text-zinc-400 mt-0.5">
+                  PDF · Updated 2026
+                </div>
+              </div>
+            </div>
+            <Icon
+              icon="material-symbols:download"
+              class="w-5 h-5 text-primary-300 group-hover:translate-y-0.5 transition-transform duration-200"
+            />
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Quick-Connect QR Codes -->
+    <section class="md:hidden">
+      <div class="mb-6">
+        <span
+          class="text-[11px] font-mono uppercase tracking-[0.2em] text-primary-300"
+        >
+          In-Person Networking
+        </span>
+        <h2 class="text-2xl font-bold text-white mt-1.5">Quick Connect QR</h2>
+        <p class="text-sm text-zinc-400 mt-1">
+          Scan directly to open my profiles or projects
+        </p>
+      </div>
+
+      <div class="space-y-4">
+        <div
+          class="rounded-3xl bg-[#0e0e14]/85 border border-primary-400/25 p-6 text-center backdrop-blur-xl"
+        >
+          <div class="inline-flex items-center gap-2 mb-4">
+            <Icon icon="mdi:linkedin" class="w-5 h-5 text-secondary-400" />
+            <h3 class="text-base font-semibold text-white">LinkedIn Profile</h3>
+          </div>
+          <div class="bg-white p-3.5 rounded-2xl inline-block shadow-lg">
             <img
               src="/qrcode/linkedin.png"
               alt="LinkedIn QR Code"
-              class="w-48 h-48 mx-auto"
+              class="w-44 h-44"
             />
           </div>
-          <p class="text-zinc-400 text-sm">Scan to connect on LinkedIn</p>
+          <p class="text-zinc-400 text-xs mt-3">Scan to connect on LinkedIn</p>
         </div>
-      </div>
 
-      <!-- Portfolio & 7echno QR Codes -->
-      <div class="grid grid-cols-2 gap-4">
-        <div
-          class="bg-zinc-900/50 border border-zinc-800 rounded-2xl p-4 backdrop-blur-sm"
-        >
-          <div class="flex flex-col items-center text-center space-y-3">
-            <h3 class="text-sm font-bold text-white">Portfolio</h3>
-            <div class="bg-white p-3 rounded-lg">
+        <div class="grid grid-cols-2 gap-4">
+          <div
+            class="rounded-3xl bg-[#0e0e14]/85 border border-white/[0.08] p-4 text-center backdrop-blur-xl"
+          >
+            <h3 class="text-sm font-semibold text-white mb-3">Portfolio</h3>
+            <div class="bg-white p-2.5 rounded-xl inline-block">
               <img
                 src="/qrcode/portfolio.png"
                 alt="Portfolio QR Code"
-                class="w-32 h-32"
+                class="w-28 h-28"
               />
             </div>
-            <p class="text-zinc-400 text-xs">View my work</p>
+            <p class="text-zinc-500 text-xs mt-2.5">View my work</p>
           </div>
-        </div>
 
-        <div
-          class="bg-zinc-900/50 border border-zinc-800 rounded-2xl p-4 backdrop-blur-sm"
-        >
-          <div class="flex flex-col items-center text-center space-y-3">
-            <h3 class="text-sm font-bold text-white">7echno</h3>
-            <div class="bg-white p-3 rounded-lg">
+          <div
+            class="rounded-3xl bg-[#0e0e14]/85 border border-white/[0.08] p-4 text-center backdrop-blur-xl"
+          >
+            <h3 class="text-sm font-semibold text-white mb-3">7echno</h3>
+            <div class="bg-white p-2.5 rounded-xl inline-block">
               <img
                 src="/qrcode/7echno.png"
                 alt="7echno Project QR Code"
-                class="w-32 h-32"
+                class="w-28 h-28"
               />
             </div>
-            <p class="text-zinc-400 text-xs">Check the project</p>
+            <p class="text-zinc-500 text-xs mt-2.5">Explore project</p>
           </div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- Curriculum Section -->
-  <div class="mt-16">
-    <div class="text-center mb-8">
-      <h2 class="text-3xl md:text-5xl font-bold mb-4 text-white">
-        My Curriculum
-      </h2>
-      <p class="text-zinc-400 text-lg">
-        View or download my complete professional experience
-      </p>
-    </div>
-
-    <!-- CV Card with iframe -->
-    <div
-      class="bg-zinc-900/50 border border-zinc-800 rounded-2xl overflow-hidden backdrop-blur-sm"
-    >
-      <div
-        class="p-4 border-b border-zinc-800 flex items-center justify-between"
-      >
-        <div class="flex items-center gap-3">
-          <Icon icon="mdi:file-document" class="w-6 h-6 text-primary-400" />
-          <span class="text-white font-medium">Curriculum Vitae</span>
-        </div>
-        <a
-          href="/Marcello Annicchiarico.pdf"
-          download
-          class="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-lg hover:from-primary-600 hover:to-primary-700 transition-all duration-300 hover:scale-105 hover:shadow-[0_0_20px_rgba(168,85,247,0.3)]"
-        >
-          <Icon icon="mdi:download" class="w-5 h-5" />
-          Download PDF
-        </a>
-      </div>
-
-      <div class="relative bg-zinc-800/50">
-        <iframe
-          src="/Marcello Annicchiarico.pdf"
-          title="Curriculum Vitae"
-          class="w-full h-[800px] md:h-[1000px] border-0"
-        ></iframe>
-      </div>
-    </div>
+    </section>
   </div>
 </div>

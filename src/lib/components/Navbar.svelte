@@ -56,6 +56,8 @@
     },
   ];
 
+  const desktopNavItems = menuItems.filter((item) => item.href !== "/contact");
+
   const socialLinks = [
     {
       label: "GitHub",
@@ -173,7 +175,11 @@
     ? 'bg-[#0a0a0a]/90 backdrop-blur-xl border-b border-zinc-800/80 shadow-[0_10px_30px_rgba(0,0,0,0.45)]'
     : 'bg-gradient-to-b from-[#0a0a0a]/90 via-[#0a0a0a]/55 to-transparent border-b border-transparent'}"
 >
-  <div class="flex items-center justify-between h-16 px-4 sm:px-6">
+  <div
+    class="flex items-center justify-between px-4 sm:px-6 transition-all duration-300 ease-out {scrolled
+      ? 'h-16'
+      : 'h-20'}"
+  >
     <!-- Left: Logo + Current Route Context -->
     <a
       href="/"
@@ -184,7 +190,9 @@
       <img
         src="/icon/mk.svg"
         alt="MK"
-        class="h-8 w-auto flex-shrink-0 transition-transform duration-200 group-active:scale-95"
+        class="w-auto flex-shrink-0 transition-all duration-300 ease-out group-active:scale-95 {scrolled
+          ? 'h-8'
+          : 'h-12'}"
       />
       {#if currentPageLabel}
         <span class="h-4 w-px bg-zinc-700/80"></span>
@@ -438,46 +446,79 @@
 <!-- Desktop Navigation -->
 {#if mounted}
   <nav
-    class="hidden lg:flex fixed top-0 left-0 right-0 z-50 px-8 py-4 items-center justify-between transition-all duration-300 {scrolled
-      ? 'bg-[#0a0a0a]/95 backdrop-blur-xl border-b border-zinc-800 shadow-lg'
-      : 'bg-gradient-to-b from-black/90 via-black/60 to-transparent'}"
+    class="hidden lg:grid grid-cols-[1fr_auto_1fr] fixed top-0 left-0 right-0 z-50 px-8 items-center transition-all duration-300 ease-out {scrolled
+      ? 'py-3.5 bg-[#0a0a0a]/90 backdrop-blur-xl border-b border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,0.5)]'
+      : 'py-5 bg-gradient-to-b from-black/85 via-black/45 to-transparent'}"
   >
     <!-- Logo left -->
-    <a href="/">
-      <img src="/icon/mk.svg" alt="MK" class="h-9 w-auto" />
+    <a
+      href="/"
+      class="justify-self-start flex items-center group"
+      aria-label="Marcello Annicchiarico Home"
+    >
+      <img
+        src="/icon/mk.svg"
+        alt="MK"
+        class="w-auto transition-all duration-300 ease-out origin-left group-hover:opacity-90 {scrolled
+          ? 'h-9'
+          : 'h-16'}"
+      />
     </a>
 
-    <!-- Links right -->
-    <div class="flex items-center gap-1">
-      {#each menuItems as item, i}
+    <!-- Centered Frosted Navigation Pill -->
+    <div
+      in:fly={{ y: -16, duration: 500, delay: 80, easing: cubicOut }}
+      class="justify-self-center flex items-center gap-1 p-1.5 rounded-full border transition-all duration-300 {scrolled
+        ? 'bg-white/[0.04] border-white/[0.08]'
+        : 'bg-black/45 backdrop-blur-xl border-white/[0.1] shadow-[0_8px_32px_rgba(0,0,0,0.45)]'}"
+    >
+      {#each desktopNavItems as item}
+        {@const active = isActive(item.href)}
         <a
           href={item.href}
-          aria-current={isActive(item.href) ? "page" : undefined}
-          in:fly={{
-            y: -20,
-            duration: 600,
-            delay: 100 + i * 80,
-            easing: cubicOut,
-          }}
-          class="text-sm font-medium px-4 py-2 rounded-full transition-all duration-200 {isActive(
-            item.href,
-          )
-            ? 'text-white bg-white/10'
-            : 'text-zinc-400 hover:text-white hover:bg-white/5'}"
+          aria-current={active ? "page" : undefined}
+          class="text-sm font-medium px-4 py-1.5 rounded-full transition-all duration-200 {active
+            ? 'text-white bg-white/[0.13] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
+            : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'}"
         >
           {item.label}
         </a>
       {/each}
+    </div>
 
-      <!-- Auth button -->
-      <div
-        class="ml-3 relative"
-        bind:this={dropdownRef}
-        in:scale={{ duration: 500, delay: 500, easing: elasticOut, start: 0.5 }}
+    <!-- Right Actions: Contact CTA + Admin Menu (when signed in) -->
+    <div
+      in:fly={{ y: -16, duration: 500, delay: 160, easing: cubicOut }}
+      class="justify-self-end flex items-center gap-2.5"
+    >
+      <a
+        href="/contact"
+        aria-current={isActive("/contact") ? "page" : undefined}
+        class="inline-flex items-center gap-2 text-sm font-medium px-5 py-2 rounded-full border transition-all duration-200 active:scale-95 {isActive(
+          '/contact',
+        )
+          ? 'text-white bg-gradient-to-r from-primary-500 to-primary-600 border-primary-400/50 shadow-[0_0_24px_rgba(99,102,241,0.45)]'
+          : 'text-white bg-primary-500/15 hover:bg-primary-500/25 border-primary-400/35 hover:border-primary-400/60 backdrop-blur-xl shadow-[0_4px_20px_rgba(99,102,241,0.15)] hover:shadow-[0_0_24px_rgba(99,102,241,0.3)]'}"
       >
-        {#if user}
+        <Icon
+          icon="material-symbols:mail-outline"
+          class="w-4 h-4 {isActive('/contact')
+            ? 'text-white'
+            : 'text-primary-300'}"
+        />
+        <span>Contact</span>
+      </a>
+
+      {#if user}
+        <div
+          class="relative"
+          bind:this={dropdownRef}
+          in:scale={{ duration: 400, easing: elasticOut, start: 0.6 }}
+        >
           <button
-            class="flex items-center justify-center w-9 h-9 rounded-full transition-all duration-200 cursor-pointer bg-white/10 hover:bg-white/15 border border-white/10"
+            type="button"
+            aria-label="Admin menu"
+            class="flex items-center justify-center w-9 h-9 rounded-full transition-all duration-200 cursor-pointer bg-white/[0.08] hover:bg-white/[0.15] border border-white/15"
             onclick={toggleDropdown}
           >
             <Icon
@@ -488,10 +529,12 @@
 
           {#if showDropdown}
             <div
-              class="absolute right-0 top-12 z-[999] min-w-[200px] bg-secondary rounded-xl shadow-xl border border-zinc-800 overflow-hidden"
+              class="absolute right-0 top-12 z-[999] min-w-[210px] bg-[#0f0f15]/95 backdrop-blur-xl rounded-2xl shadow-2xl border border-zinc-800 overflow-hidden"
             >
               <div class="px-4 py-3 border-b border-zinc-800">
-                <div class="text-xs text-zinc-500 mb-0.5">Signed in as</div>
+                <div class="text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-0.5">
+                  Signed in
+                </div>
                 <div class="text-sm text-white truncate">{user.email}</div>
               </div>
               <div class="py-1">
@@ -503,10 +546,11 @@
                   }}
                   class="w-full px-4 py-2.5 text-left text-sm text-zinc-300 hover:text-white hover:bg-white/5 flex items-center gap-3 transition-colors cursor-pointer"
                 >
-                  <Icon icon="material-symbols:add-circle" class="text-lg" />
+                  <Icon icon="material-symbols:add-circle" class="text-lg text-primary-400" />
                   <span>Create Project</span>
                 </button>
                 <button
+                  type="button"
                   onclick={() => {
                     handleLogout();
                     closeDropdown();
@@ -519,15 +563,8 @@
               </div>
             </div>
           {/if}
-        {:else}
-          <a
-            href="/login"
-            class="flex items-center justify-center w-9 h-9 rounded-full transition-colors bg-white/10 hover:bg-white/15 border border-white/10"
-          >
-            <Icon icon="material-symbols:login" class="text-white text-xl" />
-          </a>
-        {/if}
-      </div>
+        </div>
+      {/if}
     </div>
   </nav>
 {/if}
