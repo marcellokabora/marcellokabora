@@ -4,6 +4,7 @@
   import { Spring } from "svelte/motion";
   import Icon from "@iconify/svelte";
   import MetaTags from "$lib/components/MetaTags.svelte";
+  import AboutPortraitStage from "$lib/components/AboutPortraitStage.svelte";
   import {
     items,
     knowledgeCategories,
@@ -61,66 +62,30 @@
     },
     {
       num: "02",
-      title: "Frontend Architecture",
+      title: "Frontend & Design Systems",
       icon: "mdi:code-braces",
       accent: "secondary",
-      tags: ["SvelteKit", "React", "Angular", "TypeScript"],
+      tags: ["SvelteKit", "React", "Angular", "Storybook", "Tokens"],
       description:
-        "Architecting fast, resilient web applications from high-growth SaaS products to mission-critical enterprise platforms.",
+        "Architecting fast, resilient web applications backed by shared component libraries, design tokens, and fluid micro-interactions.",
     },
     {
       num: "03",
-      title: "Product & UX Design",
-      icon: "mdi:palette-outline",
+      title: "Product UX & Visualization",
+      icon: "mdi:chart-timeline-variant",
       accent: "primary",
-      tags: ["Figma", "Interaction", "Accessibility"],
+      tags: ["Figma", "Accessibility", "D3.js", "Highcharts", "Three.js"],
       description:
-        "Crafting intuitive, accessible interfaces that reduce cognitive load and turn complex workflows into effortless experiences.",
+        "Crafting intuitive, accessible interfaces and interactive real-time dashboards that turn dense workflows and telemetry into clarity.",
     },
     {
       num: "04",
-      title: "Data Visualization",
-      icon: "mdi:chart-timeline-variant",
-      accent: "secondary",
-      tags: ["D3.js", "Highcharts", "Three.js"],
-      description:
-        "Transforming dense financial, IoT, and telemetry datasets into interactive real-time visual analytics and dashboards.",
-    },
-    {
-      num: "05",
-      title: "Technical Leadership",
-      icon: "mdi:briefcase-outline",
-      accent: "primary",
-      tags: ["Roadmaps", "Monorepos", "Standards"],
-      description:
-        "Guiding framework strategy, code quality standards, and cross-functional alignment between product, design, and engineering.",
-    },
-    {
-      num: "06",
-      title: "Design Systems & UI",
-      icon: "mdi:brush-variant",
-      accent: "secondary",
-      tags: ["Tailwind CSS", "Storybook", "Tokens"],
-      description:
-        "Building shared component libraries, design tokens, and fluid micro-interactions for consistent multi-product ecosystems.",
-    },
-    {
-      num: "07",
-      title: "Data & API Architecture",
-      icon: "mdi:database-outline",
-      accent: "primary",
-      tags: ["PostgreSQL", "Firebase", "tRPC", "GraphQL"],
-      description:
-        "Designing type-safe APIs, relational and real-time data layers, authentication flows, and scalable backend integrations.",
-    },
-    {
-      num: "08",
-      title: "Cloud & Delivery",
+      title: "Full-Stack, Data & Cloud",
       icon: "mdi:rocket-launch-outline",
       accent: "secondary",
-      tags: ["CI/CD", "Docker", "AWS", "Vercel"],
+      tags: ["PostgreSQL", "Firebase", "tRPC", "Docker", "CI/CD"],
       description:
-        "Shipping production-grade releases with automated testing, CI/CD pipelines, edge hosting, and performance observability.",
+        "Designing type-safe APIs, real-time data layers, and production cloud pipelines with automated testing and edge delivery.",
     },
   ];
 
@@ -570,167 +535,170 @@
   <header
     id="overview"
     use:registerSection={"overview"}
-    class="relative z-10 overflow-hidden pt-28 pb-16 lg:pt-36 lg:pb-20 px-4 sm:px-6"
+    class="relative z-10 overflow-hidden pt-28 pb-12 lg:pt-36 lg:pb-16 px-4 sm:px-6"
     in:fade={{ duration: 700 }}
   >
-    <!-- Parallax Photography Backdrop that seamlessly dissolves into #0a0a0a -->
+    <!-- Refined Dark Studio Atmosphere (replaces heavy stock photo backdrop) -->
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
-      <img
-        src="/gallery/keyboard.jpg"
-        alt=""
-        class="w-full h-full object-cover opacity-20 will-change-transform"
-        style:transform="translate3d(0, {heroScrollY * 0.22}px, 0) scale(1.08)"
-      />
+      <!-- Subtle top studio spotlight beam -->
       <div
-        class="absolute inset-0 bg-gradient-to-r from-[#0a0a0a]/85 via-[#0a0a0a]/80 to-[#0a0a0a]/90"
+        class="absolute -top-32 left-1/2 -translate-x-1/2 w-[960px] h-[460px] rounded-full opacity-40 blur-[120px]"
+        style="background: radial-gradient(ellipse at center, rgba(99, 102, 241, 0.24) 0%, rgba(59, 130, 246, 0.12) 45%, transparent 75%);"
       ></div>
+
+      <!-- Subtle parallax editorial watermark matching sections 02-05 -->
       <div
-        class="absolute inset-0 bg-gradient-to-b from-[#0a0a0a]/60 via-transparent to-[#0a0a0a]"
+        class="hidden md:block select-none absolute top-24 right-6 lg:right-12 font-bold text-8xl lg:text-[9rem] leading-none tracking-tighter text-white/[0.025] will-change-transform"
+        style:transform="translate3d(0, {heroScrollY * -0.14}px, 0)"
+      >
+        01 / IDENTITY
+      </div>
+
+      <!-- Clean bottom fade into page canvas -->
+      <div
+        class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-[#0a0a0a]"
       ></div>
     </div>
 
-    <div class="relative z-10 max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 xl:gap-12 items-center">
-      <!-- Left: Narrative & Actions -->
-      <div class="lg:col-span-7">
-        <div in:fly={{ y: -14, duration: 500, delay: 100 }}>
-          <span
-            class="inline-flex items-center gap-2.5 px-3.5 py-1.5 mb-5 rounded-full text-xs font-semibold uppercase tracking-widest bg-primary-500/15 border border-primary-400/30 text-primary-300 backdrop-blur-md"
+    <div class="relative z-10 max-w-6xl mx-auto">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 xl:gap-14 items-center">
+        <!-- Left: Editorial Narrative & Actions -->
+        <div class="lg:col-span-7 order-2 lg:order-1">
+          <div
+            class="flex flex-wrap items-center gap-3 mb-6"
+            in:fly={{ y: -14, duration: 500, delay: 80 }}
           >
-            <span class="w-2 h-2 rounded-full bg-secondary-400 animate-pulse"
-            ></span>
-            Full Stack & Product Engineer
-          </span>
-        </div>
-
-        <h1
-          class="text-4xl sm:text-5xl xl:text-6xl font-bold tracking-tight leading-[1.08] mb-5 bg-clip-text text-transparent bg-gradient-to-b from-white via-zinc-100 to-zinc-400"
-          in:fly={{ y: 24, duration: 650, delay: 180 }}
-        >
-          Bridging Design Craft & Scalable Engineering
-        </h1>
-
-        <p
-          class="text-base sm:text-lg text-[#a0a0a0] leading-relaxed max-w-2xl mb-6"
-          in:fly={{ y: 20, duration: 600, delay: 260 }}
-        >
-          I transform complex product visions into fast, accessible, and highly
-          refined web experiences. Combining 15+ years of frontend architecture,
-          design systems, and AI-powered workflows, I make intricate software
-          feel effortless.
-        </p>
-
-        <div
-          class="flex flex-wrap gap-2 mb-8"
-          in:fly={{ y: 18, duration: 550, delay: 320 }}
-        >
-          {#each ["Design Systems", "Agentic AI Workflows", "Data Visualization", "Frontend Leadership"] as pill}
+            <div class="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-primary-400">
+              <span class="w-6 h-px bg-primary-400/60"></span>
+              <span>01 / Identity</span>
+            </div>
+            <span class="text-zinc-700">·</span>
             <span
-              class="px-3 py-1 rounded-lg bg-[#15151b]/90 border border-zinc-800 text-xs font-mono text-zinc-300"
+              class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-white/[0.04] border border-white/10 text-zinc-200 backdrop-blur-md"
             >
-              {pill}
+              <span class="w-1.5 h-1.5 rounded-full bg-secondary-400 animate-pulse"
+              ></span>
+              Full Stack & Product Engineer
             </span>
-          {/each}
+          </div>
+
+          <h1
+            class="text-4xl sm:text-5xl xl:text-[3.75rem] font-bold tracking-tight leading-[1.06] mb-6 text-white"
+            in:fly={{ y: 24, duration: 650, delay: 160 }}
+          >
+            Bridging
+            <span
+              class="bg-clip-text text-transparent bg-gradient-to-r from-primary-300 via-white to-secondary-300"
+            >
+              Design Craft
+            </span>
+            <span class="block text-zinc-300/95 mt-1">
+              & Scalable Engineering
+            </span>
+          </h1>
+
+          <p
+            class="text-base sm:text-lg text-[#a0a0a0] leading-relaxed max-w-xl mb-7"
+            in:fly={{ y: 20, duration: 600, delay: 240 }}
+          >
+            I transform complex product visions into fast, accessible, and highly
+            refined web experiences. Combining 15+ years of frontend architecture,
+            design systems, and AI-powered workflows, I make intricate software
+            feel effortless.
+          </p>
+
+          <div
+            class="flex flex-wrap gap-2 mb-9"
+            in:fly={{ y: 18, duration: 550, delay: 300 }}
+          >
+            {#each ["Design Systems", "Agentic AI Workflows", "Data Visualization", "Frontend Leadership"] as pill}
+              <span
+                class="px-3 py-1.5 rounded-lg bg-[#131318]/90 border border-zinc-800/90 text-xs font-mono text-zinc-300 hover:border-primary-500/35 transition-colors"
+              >
+                {pill}
+              </span>
+            {/each}
+          </div>
+
+          <div
+            class="flex flex-wrap items-center gap-3"
+            in:fly={{ y: 18, duration: 550, delay: 360 }}
+          >
+            <button
+              type="button"
+              onclick={() => scrollToChapter("skills")}
+              class="cursor-pointer inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary-500 hover:bg-primary-600 text-white/95 text-sm font-semibold transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] hover:shadow-[0_0_26px_rgba(99,102,241,0.45)] hover:-translate-y-0.5"
+            >
+              <span>Explore Capabilities</span>
+              <Icon icon="material-symbols:arrow-downward" class="w-4 h-4" />
+            </button>
+
+            <a
+              href="/Marcello Annicchiarico.pdf"
+              download
+              class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#15151b] hover:bg-zinc-800/90 border border-zinc-800 hover:border-zinc-700 text-white text-sm font-semibold transition-all duration-300"
+            >
+              <Icon
+                icon="material-symbols:download"
+                class="w-4 h-4 text-primary-400"
+              />
+              <span>Download CV</span>
+            </a>
+
+            <a
+              href="https://youtu.be/RaaI-0Jj8vE"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-secondary-500/10 hover:bg-secondary-500/20 border border-secondary-500/25 text-secondary-300 text-sm font-medium transition-all duration-300"
+            >
+              <Icon icon="mdi:play-circle-outline" class="w-4 h-4" />
+              <span>Watch Intro</span>
+            </a>
+          </div>
         </div>
 
+        <!-- Right: Interactive Dual-Reality Studio Portrait Stage -->
         <div
-          class="flex flex-wrap items-center gap-3"
-          in:fly={{ y: 18, duration: 550, delay: 380 }}
+          class="lg:col-span-5 order-1 lg:order-2"
+          in:fly={{ y: 28, duration: 700, delay: 200 }}
         >
-          <button
-            type="button"
-            onclick={() => scrollToChapter("skills")}
-            class="cursor-pointer inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary-500 hover:bg-primary-600 text-white/95 text-sm font-semibold transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] hover:shadow-[0_0_24px_rgba(99,102,241,0.4)] hover:-translate-y-0.5"
-          >
-            <span>Explore Capabilities</span>
-            <Icon icon="material-symbols:arrow-downward" class="w-4 h-4" />
-          </button>
-
-          <a
-            href="/Marcello Annicchiarico.pdf"
-            download
-            class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#16161c] hover:bg-zinc-800/90 border border-zinc-800 hover:border-zinc-700 text-white text-sm font-semibold transition-all duration-300"
-          >
-            <Icon
-              icon="material-symbols:download"
-              class="w-4 h-4 text-primary-400"
-            />
-            <span>Download CV</span>
-          </a>
-
-          <a
-            href="https://youtu.be/RaaI-0Jj8vE"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-secondary-500/10 hover:bg-secondary-500/20 border border-secondary-500/25 text-secondary-300 text-sm font-medium transition-all duration-300"
-          >
-            <Icon icon="mdi:play-circle-outline" class="w-4 h-4" />
-            <span>Watch Intro</span>
-          </a>
+          <AboutPortraitStage />
         </div>
       </div>
 
-      <!-- Right: Layered Portrait & Metrics Card -->
+      <!-- Architectural Full-Width Metrics Strip -->
       <div
-        class="lg:col-span-5"
-        in:fly={{ y: 28, duration: 700, delay: 260 }}
+        class="mt-14 lg:mt-16 rounded-2xl bg-[#111116]/85 backdrop-blur-xl border border-zinc-800/90 overflow-hidden shadow-[0_18px_50px_rgba(0,0,0,0.45)]"
+        in:fly={{ y: 24, duration: 650, delay: 400 }}
       >
-        <div
-          class="relative rounded-3xl bg-[#141418]/90 backdrop-blur-xl border border-zinc-800/90 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.6)]"
-          style:transform="translate3d({pointerX.current * -8}px, {pointerY.current *
-            -8}px, 0)"
-        >
-          <div
-            class="relative h-72 sm:h-80 rounded-2xl overflow-hidden mb-4 border border-white/10 group"
-          >
-            <img
-              src="/selfie/marcello-bridge.jpg"
-              alt="Marcello Annicchiarico"
-              class="w-full h-full object-cover object-[center_38%] transition-transform duration-700 group-hover:scale-105"
-            />
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-px bg-zinc-800/75">
+          {#each heroStats as stat}
             <div
-              class="absolute inset-0 bg-gradient-to-t from-[#0a0a0a]/85 via-transparent to-transparent"
-            ></div>
-            <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
-              <div>
-                <div class="text-sm font-bold text-white">
-                  Marcello Annicchiarico
-                </div>
-                <div class="text-xs text-zinc-300">
-                  Berlin · Barcelona · Remote EU
-                </div>
-              </div>
-              <span
-                class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-black/65 backdrop-blur-md border border-white/15 text-secondary-300"
-              >
-                @marcellokabora
-              </span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            {#each heroStats as stat}
+              class="group bg-[#111116] px-5 py-4 sm:px-6 sm:py-5 flex items-center gap-4 hover:bg-[#16161d] transition-colors duration-300"
+            >
               <div
-                class="rounded-xl bg-[#0d0d12] border border-zinc-800/90 p-3 flex items-center gap-3 hover:border-primary-500/35 transition-colors duration-300"
+                class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border transition-transform duration-300 group-hover:scale-105 {stat.accent ===
+                'primary'
+                  ? 'bg-primary-500/10 border-primary-500/25 text-primary-400'
+                  : 'bg-secondary-500/10 border-secondary-500/25 text-secondary-400'}"
               >
-                <div
-                  class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 {stat.accent ===
-                  'primary'
-                    ? 'bg-primary-500/15 text-primary-400'
-                    : 'bg-secondary-500/15 text-secondary-400'}"
-                >
-                  <Icon icon={stat.icon} class="w-4 h-4" />
-                </div>
-                <div>
-                  <div class="text-lg font-bold text-white leading-none">
+                <Icon icon={stat.icon} class="w-5 h-5" />
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-baseline gap-2">
+                  <span class="text-xl sm:text-2xl font-bold text-white tracking-tight leading-none">
                     {stat.value}
-                  </div>
-                  <div class="text-[11px] text-zinc-400 mt-1">
-                    {stat.label}
-                  </div>
+                  </span>
+                  <span class="hidden sm:inline text-[10px] font-mono uppercase tracking-wider text-zinc-500 truncate">
+                    {stat.sub}
+                  </span>
+                </div>
+                <div class="text-xs text-zinc-400 mt-1 truncate">
+                  {stat.label}
                 </div>
               </div>
-            {/each}
-          </div>
+            </div>
+          {/each}
         </div>
       </div>
     </div>
@@ -778,8 +746,8 @@
           </h2>
         </div>
         <p class="text-sm sm:text-base text-[#a0a0a0] max-w-md">
-          Eight interconnected disciplines uniting interface polish, data
-          visualization, and resilient cloud architecture.
+          Four core disciplines uniting AI workflows, frontend craft, visual
+          clarity, and scalable full-stack delivery.
         </p>
       </div>
 
